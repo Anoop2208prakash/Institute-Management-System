@@ -18,7 +18,7 @@
   "scripts": {
     "dev": "ts-node-dev --respawn --transpile-only src/server.ts",
     "postinstall": "prisma generate",
-    "build": "prisma generate && tsc",
+    "build": "prisma generate && tsc && npx ts-node prisma/seed.ts",
     "start": "node dist/index.js"
   },
   "devDependencies": {
