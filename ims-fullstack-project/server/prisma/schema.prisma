@@ -49,6 +49,19 @@ enum GatePassStatus {
   REJECTED
 }
 
+enum FeeStatus {
+  PENDING
+  PARTIAL
+  PAID
+  OVERDUE
+}
+
+enum OrderStatus {
+  PENDING
+  COMPLETED
+  CANCELLED
+}
+
 // --------------------------------------
 // 2. DYNAMIC ROLES & AUTH
 // --------------------------------------
@@ -135,6 +148,7 @@ model Student {
   attendance      Attendance[]
   results         Result[]
   loans           Loan[]
+  fees            FeeRecord[]
   testSubmissions TestSubmission[]
   hostelRecord    HostelAdmission?
   complaints      Complaint[]
@@ -232,6 +246,7 @@ model Attendance {
   markedBy  String           @db.ObjectId
   teacher   Teacher          @relation(fields: [markedBy], references: [id])
 
+  @@unique([date, studentId, subjectId])
   @@map("attendance")
 }
 
@@ -244,11 +259,29 @@ model Result {
   examId        String  @db.ObjectId
   exam          Exam    @relation(fields: [examId], references: [id], onDelete: Cascade)
 
+  @@unique([examId, studentId])
   @@map("results")
 }
 
+model FeeRecord {
+  id          String    @id @default(auto()) @map("_id") @db.ObjectId
+  studentId   String    @db.ObjectId
+  student     Student   @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  title       String
+  amount      Float
+  paidAmount  Float     @default(0)
+  dueDate     DateTime?
+  paidDate    DateTime?
+  status      FeeStatus @default(PENDING)
+  orderId     String?   @db.ObjectId
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@map("fee_records")
+}
+
 // --------------------------------------
-// 6. INVENTORY
+// 6. INVENTORY & ORDERS
 // --------------------------------------
 
 model InventoryItem {
@@ -257,8 +290,34 @@ model InventoryItem {
   category   String
   quantity   Int         @default(0)
   price      Float       @default(0.0)
+  orderItems OrderItem[]
 
   @@map("inventory_items")
+}
+
+model Order {
+  id        String      @id @default(auto()) @map("_id") @db.ObjectId
+  orderBy   String      @db.ObjectId
+  total     Float
+  date      DateTime    @default(now())
+  status    OrderStatus @default(PENDING)
+  items     OrderItem[]
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  @@map("orders")
+}
+
+model OrderItem {
+  id       String        @id @default(auto()) @map("_id") @db.ObjectId
+  orderId  String        @db.ObjectId
+  order    Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  itemId   String        @db.ObjectId
+  item     InventoryItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  quantity Int
+  price    Float
+
+  @@map("order_items")
 }
 
 // --------------------------------------
