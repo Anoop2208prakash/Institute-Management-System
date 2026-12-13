@@ -9,135 +9,184 @@ import { logActivity } from '../utils/activityLogger';
 // ------------------------------------------
 export const registerStaff = async (req: Request, res: Response): Promise<void> => {
   try {
-    const { fullName, email, password, phone, roleId, bloodGroup, joiningDate } = req.body;
-    
-    // FIXED: Cloudinary provides the full URL in req.file.path
-    const avatarUrl = req.file ? req.file.path : null;
+    const { fullName, name, email, password, phone, roleId, bloodGroup, joiningDate } = req.body;
+    const staffName = (fullName || name)?.trim();
 
-    if (!email || !password || !roleId) {
-      res.status(400).json({ message: "Missing required fields" });
+    // 1. Validate all required fields (including fullName & phone for Teacher/Admin tables)
+    if (!staffName || !email || !password || !phone || !roleId) {
+      res.status(400).json({
+        message: "Missing required fields: fullName, email, password, phone, and roleId are required.",
+      });
       return;
     }
 
-    const existingUser = await prisma.user.findUnique({ where: { email } });
+    // 2. Validate MongoDB ObjectId format (24 hex characters) before querying Prisma
+    const isValidObjectId = /^[0-9a-fA-F]{24}$/.test(roleId);
+    if (!isValidObjectId) {
+      res.status(400).json({
+        message: `Invalid roleId format: "${roleId}". Expected a 24-character MongoDB ObjectId.`,
+      });
+      return;
+    }
+
+    // 3. Check duplicate email & verify role exists BEFORE starting transaction
+    const [existingUser, role] = await Promise.all([
+      prisma.user.findUnique({ where: { email: email.trim().toLowerCase() } }),
+      prisma.role.findUnique({ where: { id: roleId } }),
+    ]);
+
     if (existingUser) {
-      res.status(400).json({ message: "User with this email already exists" });
+      res.status(409).json({ message: "User with this email already exists." });
       return;
     }
 
+    if (!role) {
+      res.status(404).json({
+        message: "Selected role does not exist in the database. Make sure roles are seeded.",
+      });
+      return;
+    }
+
+    // Cloudinary provides the full URL in req.file.path
+    const avatarUrl = req.file ? req.file.path : null;
     const hashedPassword = await bcrypt.hash(password, 10);
 
+    // 4. Execute atomic transaction
     const result = await prisma.$transaction(async (tx) => {
-      // A. Create User (MongoDB ObjectIds are handled as strings)
       const newUser = await tx.user.create({
         data: {
-          email,
+          email: email.trim().toLowerCase(),
           password: hashedPassword,
-          roleId, // Should be a valid string ObjectId
-          avatar: avatarUrl, // The full https://res.cloudinary.com URL
+          roleId: role.id,
+          avatar: avatarUrl,
           isActive: true,
         },
       });
 
-      // B. Create specific profile based on Role
-      const role = await tx.role.findUnique({ where: { id: roleId } });
-      
-      // Normalize role name for consistent matching
-      const normalizedRole = role?.name.toUpperCase().replace(/_/g, ' ').trim();
+      const normalizedRole = role.name.toUpperCase().replace(/_/g, ' ').trim();
 
       if (normalizedRole === 'TEACHER') {
         await tx.teacher.create({
           data: {
             userId: newUser.id,
-            fullName,
-            phone,
-            bloodGroup,
+            fullName: staffName,
+            phone: phone.trim(),
+            bloodGroup: bloodGroup || null,
             joiningDate: joiningDate ? new Date(joiningDate) : new Date(),
           },
         });
       } else {
-         // Defaults to Admin profile (Super Admin, Librarian, Finance, Warden, etc.)
-         await tx.admin.create({
-           data: {
-               userId: newUser.id,
-               fullName,
-               phone,
-               bloodGroup,
-           }
-         });
+        // Super Admin, Admin, Librarian, Finance, Warden, Staff, etc.
+        await tx.admin.create({
+          data: {
+            userId: newUser.id,
+            fullName: staffName,
+            phone: phone.trim(),
+            bloodGroup: bloodGroup || null,
+          },
+        });
       }
 
-      return { user: newUser, roleName: role?.displayName || 'Staff' };
+      return { user: newUser, roleName: role.displayName || role.name };
     });
 
-    await logActivity('New Staff', `Registered ${fullName} as ${result.roleName}.`);
-    res.status(201).json({ message: "Staff registered successfully", userId: result.user.id });
-
-  } catch (error) {
+    await logActivity('New Staff', `Registered ${staffName} as ${result.roleName}.`);
+    res.status(201).json({
+      message: "Staff registered successfully",
+      userId: result.user.id,
+      roleName: result.roleName,
+    });
+  } catch (error: any) {
     console.error("Staff Registration Error:", error);
-    res.status(500).json({ message: "Internal Server Error" });
+    res.status(500).json({
+      message: error?.message || "Internal Server Error during staff registration",
+      code: error?.code || "INTERNAL_ERROR",
+    });
   }
 };
 
 // ------------------------------------------
 // 2. GET ALL STAFF (For Directory)
 // ------------------------------------------
-export const getAllStaff = async (req: Request, res: Response) => {
+export const getAllStaff = async (req: Request, res: Response): Promise<void> => {
   try {
     const staff = await prisma.user.findMany({
       where: {
         role: {
-          name: { not: 'student' } 
-        }
+          name: { notIn: ['student', 'STUDENT'] },
+        },
       },
       include: {
         role: true,
         teacherProfile: true,
-        adminProfile: true
+        adminProfile: true,
       },
-      orderBy: { createdAt: 'desc' }
+      orderBy: { createdAt: 'desc' },
     });
 
-    const formattedStaff = staff.map(u => ({
+    const formattedStaff = staff.map((u) => ({
       id: u.id,
       email: u.email,
-      role: u.role.displayName,
-      // Returning the full Cloudinary URL from MongoDB Atlas
+      role: u.role?.displayName || u.role?.name || 'Staff',
       avatar: u.avatar,
       name: u.teacherProfile?.fullName || u.adminProfile?.fullName || 'N/A',
       phone: u.teacherProfile?.phone || u.adminProfile?.phone || 'N/A',
-      joinDate: u.createdAt
+      joinDate: u.createdAt,
     }));
 
     res.json(formattedStaff);
-  } catch (error) {
+  } catch (error: any) {
     console.error("Fetch Staff Error:", error);
-    res.status(500).json({ message: 'Failed to fetch staff list' });
+    res.status(500).json({
+      message: error?.message || 'Failed to fetch staff list',
+    });
   }
 };
 
 // ------------------------------------------
 // 3. DELETE STAFF
 // ------------------------------------------
-export const deleteStaff = async (req: Request, res: Response) => {
+export const deleteStaff = async (req: Request, res: Response): Promise<void> => {
   try {
-    const { id } = req.params; // MongoDB ObjectId string
+    const { id } = req.params;
 
-    const userToDelete = await prisma.user.findUnique({
-        where: { id },
-        include: { teacherProfile: true, adminProfile: true }
-    });
-
-    if (userToDelete) {
-        const name = userToDelete.teacherProfile?.fullName || userToDelete.adminProfile?.fullName || userToDelete.email;
-        
-        await prisma.user.delete({ where: { id } });
-        await logActivity('Staff Removed', `Removed staff member: ${name}`);
+    if (!/^[0-9a-fA-F]{24}$/.test(id)) {
+      res.status(400).json({ message: 'Invalid staff ID format' });
+      return;
     }
 
+    const userToDelete = await prisma.user.findUnique({
+      where: { id },
+      include: { teacherProfile: true, adminProfile: true },
+    });
+
+    if (!userToDelete) {
+      res.status(404).json({ message: 'Staff member not found' });
+      return;
+    }
+
+    const name =
+      userToDelete.teacherProfile?.fullName ||
+      userToDelete.adminProfile?.fullName ||
+      userToDelete.email;
+
+    // Delete child profiles first to prevent MongoDB relation constraint errors
+    await prisma.$transaction(async (tx) => {
+      if (userToDelete.teacherProfile) {
+        await tx.teacher.delete({ where: { userId: id } });
+      }
+      if (userToDelete.adminProfile) {
+        await tx.admin.delete({ where: { userId: id } });
+      }
+      await tx.user.delete({ where: { id } });
+    });
+
+    await logActivity('Staff Removed', `Removed staff member: ${name}`);
     res.json({ message: 'Staff member removed successfully' });
-  } catch (error) {
+  } catch (error: any) {
     console.error("Delete Staff Error:", error);
-    res.status(500).json({ message: 'Failed to delete staff member' });
+    res.status(500).json({
+      message: error?.message || 'Failed to delete staff member',
+    });
   }
 };
