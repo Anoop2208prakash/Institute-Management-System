@@ -24,7 +24,7 @@ Create a `.env` file in the `server/` directory. **Crucial:** You must include t
 ```env
 PORT=5000
 # Ensure /school_management (or your db name) is present before the '?'
-DATABASE_URL="mongodb+srv://anoopprakash:Anoop123@cluster1.qyhgdsu.mongodb.net/school_management?retryWrites=true&w=majority"
+DATABASE_URL=""
 JWT_SECRET=your_secret_key
 CLOUDINARY_URL=cloudinary://api_key:api_secret@cloud_name
 
