@@ -25,7 +25,7 @@ import dashboardRoutes from './routes/dashboardRoutes';
 import inquiryRoutes from './routes/inquiryRoutes';
 import libraryRoutes from './routes/libraryRoutes';
 import activityRoutes from './routes/activityRoutes';
-import hostelRoutes from './routes/hostelRoutes'; 
+import hostelRoutes from './routes/hostelRoutes';
 import communicationRoutes from './routes/communicationRoutes';
 import logRoutes from './routes/logRoutes';
 
@@ -36,12 +36,36 @@ const app: Application = express();
 // --- MIDDLEWARES ---
 app.use(express.json());
 
-// FIXED: Added 'PATCH' and 'OPTIONS' to resolve CORS preflight errors
-app.use(cors({
-  origin: 'http://localhost:5173',
-  credentials: true,
-  methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'] 
-}));
+const allowedOrigins = [
+  'http://localhost:5173',
+  'https://institute-management-system-beta.vercel.app',
+  ...(process.env.CLIENT_URL
+    ? process.env.CLIENT_URL.split(',').map((url) => url.trim().replace(/\/$/, ''))
+    : []),
+];
+
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      // Allow same-origin, server-to-server, mobile, or curl/Postman calls without an Origin header
+      if (!origin) return callback(null, true);
+
+      const normalizedOrigin = origin.replace(/\/$/, '');
+
+      if (
+        allowedOrigins.includes(normalizedOrigin) ||
+        normalizedOrigin.endsWith('.vercel.app')
+      ) {
+        return callback(null, true);
+      }
+
+      return callback(new Error(`Not allowed by CORS: ${origin}`));
+    },
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
+  })
+);
 
 // Static Files
 app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
@@ -67,7 +91,7 @@ app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/inquiries', inquiryRoutes);
 app.use('/api/library', libraryRoutes);
 app.use('/api/activity', activityRoutes);
-app.use('/api/hostel', hostelRoutes); 
+app.use('/api/hostel', hostelRoutes);
 app.use('/api/communication', communicationRoutes);
 app.use('/api/logs', logRoutes);
 
