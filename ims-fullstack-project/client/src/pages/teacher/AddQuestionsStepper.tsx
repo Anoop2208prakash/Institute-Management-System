@@ -1,6 +1,6 @@
 // client/src/components/teacher/AddQuestionsStepper.tsx
 import React, { useState } from 'react';
-import { FaQuestionCircle, FaCheck, FaTrash, FaPlus } from 'react-icons/fa';
+import { FaQuestionCircle, FaCheck } from 'react-icons/fa';
 import '../admin/CreateRoleModal.scss'; 
 import './AddQuestionsStepper.scss'; 
 

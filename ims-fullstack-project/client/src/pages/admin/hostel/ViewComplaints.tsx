@@ -1,8 +1,9 @@
 // client/src/pages/admin/communication/ViewComplaints.tsx
 import React, { useEffect, useState, useCallback } from 'react';
 import {
-  FaSearch, FaExclamationCircle, FaCheckCircle,
-  FaClock, FaTimes, FaUser, FaTag, FaCalendarAlt, FaUserCircle
+  FaSearch, FaExclamationCircle,
+  FaClock, FaTimes, FaTag, FaCalendarAlt, FaUserCircle,
+  FaCheckCircle
 } from 'react-icons/fa';
 import Skeleton from '@mui/material/Skeleton';
 import './ViewComplaints.scss';
