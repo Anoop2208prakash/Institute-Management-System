@@ -23,9 +23,13 @@ interface AttendanceData {
     history: AttendanceRecord[]; // Fixed type
 }
 
+const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000')
+  .replace(/\/+$/, '')
+  .replace(/\/api$/, '');
+
 export const SubjectActionModal: React.FC<Props> = ({ isOpen, onClose, subject }) => {
   const [view, setView] = useState<'MENU' | 'ATTENDANCE' | 'TEST'>('MENU');
-  
+
   // Attendance State
   const [data, setData] = useState<AttendanceData | null>(null);
   const [loading, setLoading] = useState(false);
@@ -42,7 +46,7 @@ export const SubjectActionModal: React.FC<Props> = ({ isOpen, onClose, subject }
             setLoading(true);
             const token = localStorage.getItem('token');
             try {
-                const res = await fetch(`http://localhost:5000/api/students/my-attendance?subjectId=${subject.id}`, {
+                const res = await fetch(`${API_BASE_URL}/api/students/my-attendance?subjectId=${subject.id}`, {
                     headers: { 'Authorization': `Bearer ${token}` }
                 });
                 if (res.ok) setData(await res.json());
@@ -77,7 +81,7 @@ export const SubjectActionModal: React.FC<Props> = ({ isOpen, onClose, subject }
         </div>
 
         <div className="modal-body" style={{padding: '1.5rem', maxHeight:'70vh', overflowY:'auto'}}>
-            
+
             {/* --- VIEW 1: MAIN MENU --- */}
             {view === 'MENU' && (
                 <div style={{display:'grid', gridTemplateColumns:'1fr 1fr', gap:'1.5rem', height:'100%'}}>

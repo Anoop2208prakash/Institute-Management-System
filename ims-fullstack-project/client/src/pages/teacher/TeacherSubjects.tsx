@@ -21,11 +21,15 @@ interface SubjectData {
     students: Student[];
 }
 
+const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000')
+    .replace(/\/+$/, '')
+    .replace(/\/api$/, '');
+
 const TeacherSubjects: React.FC = () => {
   const [subjects, setSubjects] = useState<SubjectData[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
-  
+
   // Modal State
   const [selectedSubject, setSelectedSubject] = useState<SubjectData | null>(null);
 
@@ -33,10 +37,10 @@ const TeacherSubjects: React.FC = () => {
     const fetchSubjects = async () => {
         try {
             const token = localStorage.getItem('token');
-            const res = await fetch('http://localhost:5000/api/teacher/my-subjects', {
+            const res = await fetch(`${API_BASE_URL}/api/teacher/my-subjects`, {
                 headers: { 'Authorization': `Bearer ${token}` }
             });
-            
+
             if(res.ok) {
                 setSubjects(await res.json());
             }
@@ -62,7 +66,7 @@ const TeacherSubjects: React.FC = () => {
             <div className="header-content">
                 <h2><FaChalkboardTeacher /> My Subjects</h2>
             </div>
-            
+
             <div className="search-box">
                 <FaSearch />
                 <input 

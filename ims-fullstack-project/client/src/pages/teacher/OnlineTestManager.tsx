@@ -43,6 +43,10 @@ interface SubjectOption {
     classId: string; 
 }
 
+const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000')
+    .replace(/\/+$/, '')
+    .replace(/\/api$/, '');
+
 const OnlineTestManager: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate(); // 2. Initialize Hook
@@ -52,10 +56,10 @@ const OnlineTestManager: React.FC = () => {
   const [classes, setClasses] = useState<ClassOption[]>([]);
   const [subjects, setSubjects] = useState<SubjectOption[]>([]);
   const [loading, setLoading] = useState(true);
-  
+
   // Modal States
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
-  
+
   // Delete Modal State
   const [deleteModal, setDeleteModal] = useState<{show: boolean, id: string, title: string}>({ 
     show: false, id: '', title: '' 
@@ -75,7 +79,7 @@ const OnlineTestManager: React.FC = () => {
     setLoading(true);
     try {
         const token = localStorage.getItem('token');
-        const res = await fetch('http://localhost:5000/api/online-exams', { 
+        const res = await fetch(`${API_BASE_URL}/api/online-exams`, { 
             headers: { 'Authorization': `Bearer ${token}` } 
         });
         if(res.ok) setTests(await res.json());
@@ -90,7 +94,7 @@ const OnlineTestManager: React.FC = () => {
   useEffect(() => {
     void fetchTests();
     const token = localStorage.getItem('token');
-    fetch('http://localhost:5000/api/attendance/meta', { headers: { 'Authorization': `Bearer ${token}` } })
+    fetch(`${API_BASE_URL}/api/attendance/meta`, { headers: { 'Authorization': `Bearer ${token}` } })
         .then(r => r.json())
         .then(data => { 
             if(data) {
@@ -104,7 +108,7 @@ const OnlineTestManager: React.FC = () => {
   const handleCreate = async (data: TestFormData) => {
       const token = localStorage.getItem('token');
       try {
-          const res = await fetch('http://localhost:5000/api/online-exams', {
+          const res = await fetch(`${API_BASE_URL}/api/online-exams`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
               body: JSON.stringify(data)
@@ -126,11 +130,11 @@ const OnlineTestManager: React.FC = () => {
       setIsDeleting(true);
       const token = localStorage.getItem('token');
       try {
-          const res = await fetch(`http://localhost:5000/api/online-exams/${deleteModal.id}`, { 
+          const res = await fetch(`${API_BASE_URL}/api/online-exams/${deleteModal.id}`, { 
               method: 'DELETE', 
               headers: { 'Authorization': `Bearer ${token}` } 
           });
-          
+
           if (res.ok) {
             fetchTests();
             setDeleteModal({ show: false, id: '', title: '' }); 
@@ -170,10 +174,10 @@ const OnlineTestManager: React.FC = () => {
             message={alertInfo.msg} 
             onClose={() => setAlertInfo({...alertInfo, show: false})} 
         />
-        
+
         <div className="page-header">
             <h2><FaLaptopCode /> Online Tests</h2>
-            
+
             <div style={{display:'flex', gap:'10px', alignItems:'center'}}>
                 {prefillSubjectId && (
                     <span style={{fontSize:'0.9rem', color:'var(--primary-color)', background:'var(--bg-secondary-color)', padding:'5px 10px', borderRadius:'12px', display:'flex', alignItems:'center', gap:'5px'}}>
@@ -187,7 +191,7 @@ const OnlineTestManager: React.FC = () => {
         </div>
 
         <div className="tests-grid">
-            
+
             {/* --- SKELETON LOADER --- */}
             {loading ? (
                 Array.from(new Array(6)).map((_, index) => (

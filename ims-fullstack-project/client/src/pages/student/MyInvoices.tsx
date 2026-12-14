@@ -14,10 +14,14 @@ interface Invoice {
   status: 'PAID' | 'PENDING' | 'OVERDUE' | 'PARTIAL';
 }
 
+const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000')
+  .replace(/\/+$/, '')
+  .replace(/\/api$/, '');
+
 const MyInvoices: React.FC = () => {
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [loading, setLoading] = useState(true);
-  
+
   // Modal State
   const [selectedInvoice, setSelectedInvoice] = useState<Invoice | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -26,7 +30,7 @@ const MyInvoices: React.FC = () => {
     const fetchInvoices = async () => {
       const token = localStorage.getItem('token');
       try {
-        const res = await fetch('http://localhost:5000/api/students/my-invoices', {
+        const res = await fetch(`${API_BASE_URL}/api/students/my-invoices`, {
             headers: { 'Authorization': `Bearer ${token}` }
         });
         if (res.ok) setInvoices(await res.json());
@@ -64,7 +68,7 @@ const MyInvoices: React.FC = () => {
 
       <div className="list-container">
           {/* Loader Removed */}
-          
+
           {!loading && invoices.length > 0 ? invoices.map(inv => {
               const style = getStatusBadge(inv.status);
               return (
@@ -81,7 +85,7 @@ const MyInvoices: React.FC = () => {
                               <span className="sub-text">Due: {new Date(inv.dueDate).toLocaleDateString()}</span>
                           </div>
                       </div>
-                      
+
                       <div style={{textAlign:'right'}}>
                           <span style={{display:'block', fontWeight:700, fontSize:'1rem'}}>
                               ₹{Number(inv.amount).toFixed(2)}

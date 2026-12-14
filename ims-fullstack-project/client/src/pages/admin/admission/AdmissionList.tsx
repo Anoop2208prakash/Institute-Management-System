@@ -1,3 +1,4 @@
+
 // client/src/pages/admin/AdmissionList.tsx
 import React, { useEffect, useState, useCallback } from 'react';
 import { FaUserGraduate, FaSearch, FaPhone, FaEnvelope, FaIdBadge, FaTrash, FaPen, FaTimes } from 'react-icons/fa';
@@ -8,6 +9,10 @@ import type { SelectChangeEvent } from '@mui/material';
 import CustomSelect from '../../../components/common/CustomSelect';
 import FeedbackAlert from '../../../components/common/FeedbackAlert';
 import { DeleteModal } from '../../../components/common/DeleteModal';
+
+const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000')
+  .replace(/\/+$/, '')
+  .replace(/\/api$/, '');
 
 interface Student {
   id: string; 
@@ -52,7 +57,7 @@ const EditStudentModal: React.FC<EditModalProps> = ({ isOpen, onClose, student, 
     useEffect(() => {
         if (isOpen) {
             const token = localStorage.getItem('token');
-            fetch('http://localhost:5000/api/classes', {
+            fetch(`${API_BASE_URL}/api/classes`, {
                 headers: { 'Authorization': `Bearer ${token}` }
             })
                 .then(res => res.json())
@@ -167,7 +172,7 @@ const AdmissionList: React.FC = () => {
     setLoading(true);
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch('http://localhost:5000/api/students', {
+      const res = await fetch(`${API_BASE_URL}/api/students`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       if (res.ok) {
@@ -196,7 +201,7 @@ const AdmissionList: React.FC = () => {
       setIsProcessing(true);
       try {
           const token = localStorage.getItem('token');
-          const res = await fetch(`http://localhost:5000/api/students/${studentToEdit.id}`, {
+          const res = await fetch(`${API_BASE_URL}/api/students/${studentToEdit.id}`, {
               method: 'PUT',
               headers: { 
                   'Content-Type': 'application/json',
@@ -230,7 +235,7 @@ const AdmissionList: React.FC = () => {
     setIsProcessing(true);
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch(`http://localhost:5000/api/students/${studentToDelete.id}`, {
+      const res = await fetch(`${API_BASE_URL}/api/students/${studentToDelete.id}`, {
         method: 'DELETE',
         headers: { 'Authorization': `Bearer ${token}` }
       });

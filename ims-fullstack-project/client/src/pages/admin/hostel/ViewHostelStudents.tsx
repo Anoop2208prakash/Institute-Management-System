@@ -22,13 +22,17 @@ interface HostelResident {
   avatar?: string;
 }
 
+const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000')
+  .replace(/\/+$/, '')
+  .replace(/\/api$/, '');
+
 const ViewHostelStudents: React.FC = () => {
   const [residents, setResidents] = useState<HostelResident[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [filterBlock, setFilterBlock] = useState('ALL');
   const [filterFloor, setFilterFloor] = useState('ALL');
-  
+
   const [page, setPage] = useState(1);
   const pageSize = 10;
 
@@ -38,7 +42,7 @@ const ViewHostelStudents: React.FC = () => {
     if (!token) return;
     setLoading(true);
     try {
-      const res = await fetch('http://localhost:5000/api/hostel/all-residents', {
+      const res = await fetch(`${API_BASE_URL}/api/hostel/all-residents`, {
         headers: { 
           'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json'
@@ -62,13 +66,13 @@ const ViewHostelStudents: React.FC = () => {
       const name = r.name?.toLowerCase() || '';
       const id = r.admissionNo?.toLowerCase() || '';
       const search = searchTerm.toLowerCase();
-      
+
       const matchesSearch = name.includes(search) || id.includes(search);
       const matchesBlock = filterBlock === 'ALL' || r.hostelName === filterBlock;
-      
+
       const currentFloorStr = r.floor !== null && r.floor !== undefined ? r.floor.toString() : 'N/A';
       const matchesFloor = filterFloor === 'ALL' || currentFloorStr === filterFloor;
-      
+
       return matchesSearch && matchesBlock && matchesFloor;
     });
   }, [residents, searchTerm, filterBlock, filterFloor]);
@@ -123,7 +127,7 @@ const ViewHostelStudents: React.FC = () => {
               onChange={(e) => { setSearchTerm(e.target.value); setPage(1); }}
             />
           </div>
-          
+
           <div className="filters-group">
             <CustomSelect
               label=""

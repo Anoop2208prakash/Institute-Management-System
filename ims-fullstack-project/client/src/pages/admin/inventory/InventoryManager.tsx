@@ -15,18 +15,22 @@ interface InventoryItem {
   price: number;
 }
 
+const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000')
+  .replace(/\/+$/, '')
+  .replace(/\/api$/, '');
+
 const InventoryManager: React.FC = () => {
   const [items, setItems] = useState<InventoryItem[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
-  
+
   const [activeTab, setActiveTab] = useState<'Uniform' | 'Stationery'>('Uniform');
 
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [deleteModal, setDeleteModal] = useState<{show: boolean, id: string, name: string}>({ show: false, id: '', name: '' });
   const [isCreating, setIsCreating] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
-  
+
   const [alertInfo, setAlertInfo] = useState<{show: boolean, type: AlertColor, msg: string}>({ show: false, type: 'success', msg: '' });
 
   const showAlert = (type: AlertColor, msg: string) => {
@@ -37,7 +41,7 @@ const InventoryManager: React.FC = () => {
   const fetchItems = useCallback(async () => {
     setIsLoading(true);
     try {
-      const res = await fetch('http://localhost:5000/api/inventory');
+      const res = await fetch(`${API_BASE_URL}/api/inventory`);
       if (res.ok) setItems(await res.json());
     } catch (e) {
       console.error(e);
@@ -52,7 +56,7 @@ const InventoryManager: React.FC = () => {
   const handleCreate = async (data: InventoryFormData) => {
     setIsCreating(true);
     try {
-        const res = await fetch('http://localhost:5000/api/inventory', {
+        const res = await fetch(`${API_BASE_URL}/api/inventory`, {
             method: 'POST',
             headers: {'Content-Type': 'application/json'},
             body: JSON.stringify(data)
@@ -75,7 +79,7 @@ const InventoryManager: React.FC = () => {
   const handleDelete = async () => {
     setIsDeleting(true);
     try {
-        const res = await fetch(`http://localhost:5000/api/inventory/${deleteModal.id}`, { method: 'DELETE' });
+        const res = await fetch(`${API_BASE_URL}/api/inventory/${deleteModal.id}`, { method: 'DELETE' });
         if(res.ok) {
             void fetchItems();
             setDeleteModal({ show: false, id: '', name: '' });
@@ -98,7 +102,7 @@ const InventoryManager: React.FC = () => {
 
   return (
     <div className="inventory-page">
-      
+
       <div className="page-header">
          <h2><FaBoxOpen /> Inventory Manager</h2>
       </div>
@@ -138,7 +142,7 @@ const InventoryManager: React.FC = () => {
       <FeedbackAlert isOpen={alertInfo.show} type={alertInfo.type} message={alertInfo.msg} onClose={() => setAlertInfo({...alertInfo, show: false})} />
 
       <div className="data-grid-container">
-        
+
         <div className="grid-header">
             <span>Item Name</span>
             <span>Quantity</span>
@@ -159,7 +163,7 @@ const InventoryManager: React.FC = () => {
                     </div>
                 </div>
             ))}
-            
+
             {!isLoading && filteredItems.length === 0 && (
                 <div className="empty-state">
                     <FaFileAlt className="icon" />

@@ -24,12 +24,16 @@ interface Loan {
   status: 'ISSUED' | 'RETURNED' | 'OVERDUE';
 }
 
+const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000')
+  .replace(/\/+$/, '')
+  .replace(/\/api$/, '');
+
 const LoanManager: React.FC = () => {
   const [loans, setLoans] = useState<Loan[]>([]);
   const [issueData, setIssueData] = useState({ bookId: '', admissionNo: '', dueDate: '' });
   const [books, setBooks] = useState<Book[]>([]);
   const [loading, setLoading] = useState(true); 
-  
+
   const [alertInfo, setAlertInfo] = useState<{show: boolean, type: AlertColor, msg: string}>({ show: false, type: 'success', msg: '' });
   const [confirmReturnModal, setConfirmReturnModal] = useState<{show: boolean, loanId: string | null}>({ show: false, loanId: null });
   const [isProcessing, setIsProcessing] = useState(false);
@@ -43,10 +47,10 @@ const LoanManager: React.FC = () => {
     setLoading(true);
     try {
       const [loansRes, booksRes] = await Promise.all([
-        fetch('http://localhost:5000/api/library/loans'),
-        fetch('http://localhost:5000/api/library/books')
+        fetch(`${API_BASE_URL}/api/library/loans`),
+        fetch(`${API_BASE_URL}/api/library/books`)
       ]);
-      
+
       if (loansRes.ok) setLoans(await loansRes.json());
       if (booksRes.ok) setBooks(await booksRes.json());
     } catch (error) {
@@ -66,15 +70,15 @@ const LoanManager: React.FC = () => {
         showAlert('warning', "Please fill in all fields: Book, Student ID, and Due Date.");
         return;
     }
-    
+
     setIsProcessing(true);
     try {
-      const res = await fetch('http://localhost:5000/api/library/loans/issue', {
+      const res = await fetch(`${API_BASE_URL}/api/library/loans/issue`, {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify(issueData)
       });
-      
+
       if (res.ok) {
         showAlert('success', "Book Issued Successfully");
         void fetchData(); 
@@ -101,12 +105,12 @@ const LoanManager: React.FC = () => {
 
     setIsProcessing(true);
     try {
-      const res = await fetch('http://localhost:5000/api/library/loans/return', {
+      const res = await fetch(`${API_BASE_URL}/api/library/loans/return`, {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({ loanId })
       });
-      
+
       if (res.ok) {
           showAlert('success', "Book marked as returned successfully.");
           void fetchData();
@@ -131,7 +135,7 @@ const LoanManager: React.FC = () => {
 
   return (
     <div className="loan-page"> 
-      
+
       <FeedbackAlert 
         isOpen={alertInfo.show} 
         type={alertInfo.type} 
@@ -153,7 +157,7 @@ const LoanManager: React.FC = () => {
         <div className="header-content">
           <h2><FaClipboardList /> Manage Loans</h2>
         </div>
-        
+
         <div className="issue-form">
           <select 
             value={issueData.bookId}
@@ -167,21 +171,21 @@ const LoanManager: React.FC = () => {
               </option>
             ))}
           </select>
-          
+
           <input 
             placeholder="Student ID (Adm No)" 
             value={issueData.admissionNo}
             onChange={e => setIssueData({...issueData, admissionNo: e.target.value})} 
             disabled={isProcessing}
           />
-          
+
           <input 
             type="date" 
             value={issueData.dueDate}
             onChange={e => setIssueData({...issueData, dueDate: e.target.value})} 
             disabled={isProcessing}
           />
-          
+
           <button className="btn-issue" onClick={handleIssue} disabled={isProcessing}>
             {isProcessing ? 'Processing...' : 'Issue Book'}
           </button>
@@ -189,7 +193,7 @@ const LoanManager: React.FC = () => {
       </div>
 
       <div className="loans-grid"> 
-        
+
         {loading ? (
             Array.from(new Array(5)).map((_, index) => (
                 <div key={index} className="loan-card">
@@ -214,7 +218,7 @@ const LoanManager: React.FC = () => {
                   <div key={loan.id} className={`loan-card ${loan.status.toLowerCase()}`}> 
                     <div className="card-content">
                       <h3>{loan.bookTitle}</h3>
-                      
+
                       {/* FIXED: Added profile avatar section for borrowers */}
                       <div className="borrower-profile">
                         {loan.avatar ? (
@@ -234,7 +238,7 @@ const LoanManager: React.FC = () => {
                           <span>({loan.admissionNo})</span>
                         </div>
                       </div>
-                      
+
                       <div className="due-date">
                         Due: {new Date(loan.dueDate).toLocaleDateString()}
                       </div>
@@ -255,7 +259,7 @@ const LoanManager: React.FC = () => {
                 );
             })
         )}
-        
+
         {!loading && loans.length === 0 && (
             <div className="empty-state">No active or past loans found.</div>
         )}

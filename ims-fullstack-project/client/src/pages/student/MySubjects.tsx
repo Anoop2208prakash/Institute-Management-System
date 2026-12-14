@@ -12,10 +12,14 @@ interface Subject {
   semester: string;
 }
 
+const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000')
+  .replace(/\/+$/, '')
+  .replace(/\/api$/, '');
+
 const MySubjects: React.FC = () => {
   const [subjects, setSubjects] = useState<Subject[]>([]);
   const [loading, setLoading] = useState(true);
-  
+
   // Modal State
   const [selectedSubject, setSelectedSubject] = useState<{id: string, name: string} | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -24,7 +28,7 @@ const MySubjects: React.FC = () => {
     const fetchSubjects = async () => {
       const token = localStorage.getItem('token');
       try {
-        const res = await fetch('http://localhost:5000/api/students/my-subjects', {
+        const res = await fetch(`${API_BASE_URL}/api/students/my-subjects`, {
             headers: { 'Authorization': `Bearer ${token}` }
         });
         if (res.ok) {
@@ -67,7 +71,7 @@ const MySubjects: React.FC = () => {
                         <div className="icon-box"><FaBook /></div>
                         <span className="code-badge">{sub.code}</span>
                     </div>
-                    
+
                     <div className="card-body">
                         <h3>{sub.name}</h3>
                         <div className="meta-row">

@@ -18,6 +18,10 @@ interface StudentRecord {
   avatar?: string; 
 }
 
+const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000')
+  .replace(/\/+$/, '')
+  .replace(/\/api$/, '');
+
 const AttendanceManager: React.FC = () => {
   const location = useLocation();
   const { prefillClassId, prefillSubjectId } = location.state || {};
@@ -46,11 +50,11 @@ const AttendanceManager: React.FC = () => {
       try {
         const token = localStorage.getItem('token');
         const query = `classId=${classId}&subjectId=${subjectId || ''}&date=${date}`;
-        
-        const res = await fetch(`http://localhost:5000/api/attendance/sheet?${query}`, {
+
+        const res = await fetch(`${API_BASE_URL}/api/attendance/sheet?${query}`, {
             headers: { 'Authorization': `Bearer ${token}` }
         });
-        
+
         if(res.ok) {
             const data = await res.json();
             setRecords(data);
@@ -67,7 +71,7 @@ const AttendanceManager: React.FC = () => {
     const init = async () => {
         const token = localStorage.getItem('token');
         try {
-            const res = await fetch('http://localhost:5000/api/attendance/meta', {
+            const res = await fetch(`${API_BASE_URL}/api/attendance/meta`, {
                 headers: { 'Authorization': `Bearer ${token}` }
             });
             if(res.ok) {
@@ -96,7 +100,7 @@ const AttendanceManager: React.FC = () => {
   const handleSave = async () => {
       try {
         const token = localStorage.getItem('token');
-        const res = await fetch('http://localhost:5000/api/attendance', {
+        const res = await fetch(`${API_BASE_URL}/api/attendance`, {
             method: 'POST',
             headers: { 
                 'Authorization': `Bearer ${token}`,
@@ -130,7 +134,7 @@ const AttendanceManager: React.FC = () => {
   return (
     <div className="attendance-page">
       <FeedbackAlert isOpen={alertInfo.show} type={alertInfo.type} message={alertInfo.msg} onClose={() => setAlertInfo({...alertInfo, show:false})} />
-      
+
       <div className="page-header">
         <h2><FaCheckSquare /> Attendance Manager</h2>
       </div>
@@ -186,7 +190,7 @@ const AttendanceManager: React.FC = () => {
                     <span>Status</span>
                     <span>Action</span>
                 </div>
-                
+
                 {isLoading ? <div style={{padding:'2rem', textAlign:'center'}}>Loading...</div> : (
                     <div className="table-body">
                         {displayedRecords.map(student => (
@@ -213,7 +217,7 @@ const AttendanceManager: React.FC = () => {
                                         <span className="sid">SID: {student.rollNo}</span>
                                     </div>
                                 </div>
-                                
+
                                 <div className="status-cell">
                                     {student.status === 'PRESENT' ? (
                                         <span className="status-pill present"><FaCheckCircle /> Present</span>
@@ -238,7 +242,7 @@ const AttendanceManager: React.FC = () => {
                     </div>
                 )}
             </div>
-            
+
             <div className="save-bar">
                 <button className="btn-save" onClick={handleSave}>
                     <FaSave /> Save Attendance

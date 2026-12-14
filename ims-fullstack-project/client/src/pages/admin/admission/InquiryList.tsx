@@ -1,3 +1,4 @@
+
 // client/src/pages/admin/admission/InquiryList.tsx
 import React, { useState, useEffect, useCallback } from 'react';
 import { FaEnvelopeOpenText, FaSearch, FaPhone, FaTrash, FaCheckDouble, FaEnvelope, FaCalendarAlt, FaClock } from 'react-icons/fa';
@@ -6,6 +7,11 @@ import FeedbackAlert from '../../../components/common/FeedbackAlert';
 import { DeleteModal } from '../../../components/common/DeleteModal';
 import { type AlertColor } from '@mui/material/Alert';
 import './InquiryList.scss';
+
+// API Configuration
+const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000')
+  .replace(/\/+$/, '')
+  .replace(/\/api$/, '');
 
 interface Inquiry {
   id: string;
@@ -38,7 +44,7 @@ const InquiryList: React.FC = () => {
     setLoading(true);
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch('http://localhost:5000/api/inquiries', {
+      const res = await fetch(`${API_BASE_URL}/api/inquiries`, {
           headers: { 'Authorization': `Bearer ${token}` }
       });
       if (res.ok) setInquiries(await res.json());
@@ -55,7 +61,7 @@ const InquiryList: React.FC = () => {
   const handleMarkContacted = async (id: string) => {
       try {
           const token = localStorage.getItem('token');
-          const res = await fetch(`http://localhost:5000/api/inquiries/${id}/status`, {
+          const res = await fetch(`${API_BASE_URL}/api/inquiries/${id}/status`, {
               method: 'PUT',
               headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
               body: JSON.stringify({ status: 'CONTACTED' })
@@ -71,7 +77,7 @@ const InquiryList: React.FC = () => {
       setIsDeleting(true);
       try {
           const token = localStorage.getItem('token');
-          const res = await fetch(`http://localhost:5000/api/inquiries/${deleteModal.id}`, { 
+          const res = await fetch(`${API_BASE_URL}/api/inquiries/${deleteModal.id}`, { 
               method: 'DELETE',
               headers: { 'Authorization': `Bearer ${token}` }
           });

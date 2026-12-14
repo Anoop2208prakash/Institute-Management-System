@@ -8,17 +8,21 @@ import './StationeryStore.scss';
 
 interface Item { id: string; name: string; category: string; price: number; quantity: number; }
 
+const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000')
+    .replace(/\/+$/, '')
+    .replace(/\/api$/, '');
+
 const StationeryStore: React.FC = () => {
     const [items, setItems] = useState<Item[]>([]);
     const [isLoading, setIsLoading] = useState(false);
-    
+
     // Filter State
     const [filterCategory, setFilterCategory] = useState<'All' | 'Uniform' | 'Stationery'>('All');
     const [searchTerm, setSearchTerm] = useState('');
 
     // Cart State: { itemId: quantity }
     const [cart, setCart] = useState<Record<string, number>>({});
-    
+
     // Modal & Alert State
     const [isConfirmOpen, setIsConfirmOpen] = useState(false);
     const [alertInfo, setAlertInfo] = useState<{show: boolean, type: AlertColor, msg: string}>({ 
@@ -27,7 +31,7 @@ const StationeryStore: React.FC = () => {
 
     // Initial Fetch
     useEffect(() => {
-        fetch('http://localhost:5000/api/inventory')
+        fetch(`${API_BASE_URL}/api/inventory`)
             .then(r => r.json())
             .then(data => setItems(data))
             .catch(console.error);
@@ -66,7 +70,7 @@ const StationeryStore: React.FC = () => {
     }, 0);
 
     // --- Checkout Logic ---
-    
+
     // 1. Open Modal
     const initiateCheckout = () => {
         if (totalItems === 0) return;
@@ -89,7 +93,7 @@ const StationeryStore: React.FC = () => {
             }));
 
             // Send Single Request with 'cart' array
-            const res = await fetch('http://localhost:5000/api/orders', {
+            const res = await fetch(`${API_BASE_URL}/api/orders`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
                 body: JSON.stringify({ userId, cart: cartPayload }) 
@@ -99,9 +103,9 @@ const StationeryStore: React.FC = () => {
                 setAlertInfo({show:true, type:'success', msg:'Order Placed Successfully!'});
                 setCart({}); // Clear cart
                 setIsConfirmOpen(false); // Close Modal
-                
+
                 // Refresh Inventory
-                fetch('http://localhost:5000/api/inventory').then(r=>r.json()).then(setItems);
+                fetch(`${API_BASE_URL}/api/inventory`).then(r=>r.json()).then(setItems);
             } else {
                 const err = await res.json();
                 setAlertInfo({show:true, type:'error', msg: err.message || 'Failed to place order'});
@@ -126,7 +130,7 @@ const StationeryStore: React.FC = () => {
     return (
         <div className="stationery-page">
             <FeedbackAlert isOpen={alertInfo.show} type={alertInfo.type} message={alertInfo.msg} onClose={() => setAlertInfo({...alertInfo, show: false})} />
-            
+
             <div className="page-header">
                 <div className="header-content">
                     <h2><FaBox /> Stationery Store</h2>
@@ -146,7 +150,7 @@ const StationeryStore: React.FC = () => {
                     <input placeholder="Search items..." value={searchTerm} onChange={e => setSearchTerm(e.target.value)} />
                 </div>
             </div>
-            
+
             {/* Store Grid */}
             <div className="store-grid">
                  {filteredItems.length > 0 ? filteredItems.map(item => {
@@ -154,7 +158,7 @@ const StationeryStore: React.FC = () => {
 
                      return (
                         <div key={item.id} className="store-card">
-                            
+
                             <div className="card-header">
                                 <div className="item-section">
                                     <div className="item-icon-box">
@@ -176,7 +180,7 @@ const StationeryStore: React.FC = () => {
 
                             <div className="card-body">
                                 <span className="price-tag">₹{item.price.toFixed(2)}</span>
-                                
+
                                 {/* Buy Button / Qty Control */}
                                 {inCartQty === 0 ? (
                                     <button className="buy-btn" onClick={() => addToCart(item.id)}>

@@ -14,6 +14,10 @@ interface Complaint {
     createdAt: string;
 }
 
+const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000')
+    .replace(/\/+$/, '')
+    .replace(/\/api$/, '');
+
 const MyComplaints: React.FC = () => {
     const [complaints, setComplaints] = useState<Complaint[]>([]);
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -35,7 +39,7 @@ const MyComplaints: React.FC = () => {
     const fetchComplaints = useCallback(async () => {
         setLoading(true);
         try {
-            const res = await fetch('http://localhost:5000/api/hostel/my-complaints', {
+            const res = await fetch(`${API_BASE_URL}/api/hostel/my-complaints`, {
                 headers: { 'Authorization': `Bearer ${token}` }
             });
             if (res.ok) setComplaints(await res.json());
@@ -50,7 +54,7 @@ const MyComplaints: React.FC = () => {
         e.preventDefault();
         setIsSubmitting(true);
         try {
-            const res = await fetch('http://localhost:5000/api/hostel/submit-complaint', {
+            const res = await fetch(`${API_BASE_URL}/api/hostel/submit-complaint`, {
                 method: 'POST',
                 headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
                 body: JSON.stringify(formData)

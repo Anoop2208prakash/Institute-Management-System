@@ -21,6 +21,10 @@ interface GatePassRequest {
   };
 }
 
+const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000')
+  .replace(/\/+$/, '')
+  .replace(/\/api$/, '');
+
 const ManageGatePasses: React.FC = () => {
   const [requests, setRequests] = useState<GatePassRequest[]>([]);
   const [loading, setLoading] = useState(true);
@@ -33,7 +37,7 @@ const ManageGatePasses: React.FC = () => {
   const fetchRequests = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch('http://localhost:5000/api/hostel/gatepass/all', {
+      const res = await fetch(`${API_BASE_URL}/api/hostel/gatepass/all`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       if (res.ok) setRequests(await res.json());
@@ -48,7 +52,7 @@ const ManageGatePasses: React.FC = () => {
 
   const handleStatusUpdate = async (id: string, newStatus: string) => {
     try {
-      const res = await fetch(`http://localhost:5000/api/hostel/gatepass/${id}/status`, {
+      const res = await fetch(`${API_BASE_URL}/api/hostel/gatepass/${id}/status`, {
         method: 'PATCH',
         headers: { 
             'Authorization': `Bearer ${token}`, 

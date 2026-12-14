@@ -23,10 +23,14 @@ export interface Order {
   items: OrderItem[]; // List of items for the modal
 }
 
+const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000')
+  .replace(/\/+$/, '')
+  .replace(/\/api$/, '');
+
 const MyOrders: React.FC = () => {
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
-  
+
   // Modal State
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -35,7 +39,7 @@ const MyOrders: React.FC = () => {
     const fetchOrders = async () => {
       const token = localStorage.getItem('token');
       try {
-        const res = await fetch('http://localhost:5000/api/orders/my-orders', {
+        const res = await fetch(`${API_BASE_URL}/api/orders/my-orders`, {
             headers: { 'Authorization': `Bearer ${token}` }
         });
         if (res.ok) setOrders(await res.json());
@@ -90,7 +94,7 @@ const MyOrders: React.FC = () => {
                             </span>
                         </div>
                     </div>
-                    
+
                     <div style={{textAlign:'right', display:'flex', alignItems:'center', gap:'1rem'}}>
                         <div style={{textAlign:'right'}}>
                             <span style={{display:'block', fontWeight:700}}>₹{order.totalPrice.toFixed(2)}</span>

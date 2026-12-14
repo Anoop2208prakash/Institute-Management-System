@@ -1,4 +1,4 @@
-// client/src/features/hostel/GatePassHistory.tsx
+
 import React, { useEffect, useState, useCallback } from 'react';
 import { 
     FaHistory, FaSearch, FaUserClock, FaFilePdf, FaArrowLeft, FaUserCircle 
@@ -22,6 +22,10 @@ interface HistoryRecord {
     };
 }
 
+const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000')
+    .replace(/\/+$/, '')
+    .replace(/\/api$/, '');
+
 const GatePassHistory: React.FC = () => {
     const [history, setHistory] = useState<HistoryRecord[]>([]);
     const [searchTerm, setSearchTerm] = useState('');
@@ -33,7 +37,7 @@ const GatePassHistory: React.FC = () => {
     const fetchHistory = useCallback(async () => {
         setLoading(true);
         try {
-            const res = await fetch('http://localhost:5000/api/hostel/gatepass/all', {
+            const res = await fetch(`${API_BASE_URL}/api/hostel/gatepass/all`, {
                 headers: { 'Authorization': `Bearer ${token}` }
             });
             if (res.ok) {

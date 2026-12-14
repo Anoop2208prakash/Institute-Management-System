@@ -1,4 +1,4 @@
-// client/src/pages/admin/communication/AnnouncementManager.tsx
+
 import React, { useState, useEffect, useCallback } from 'react';
 import { FaBullhorn, FaPlus, FaTrash, FaUserCircle, FaSearch, FaClock } from 'react-icons/fa';
 import Skeleton from '@mui/material/Skeleton';
@@ -19,6 +19,10 @@ interface Announcement {
   authorName: string;
   authorAvatar: string | null;
 }
+
+const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000')
+  .replace(/\/+$/, '')
+  .replace(/\/api$/, '');
 
 const AnnouncementManager: React.FC = () => {
   const { user } = useAuth();
@@ -56,7 +60,7 @@ const AnnouncementManager: React.FC = () => {
   const fetchAnnouncements = useCallback(async () => {
     setIsLoading(true);
     try {
-      const res = await fetch('http://localhost:5000/api/announcements');
+      const res = await fetch(`${API_BASE_URL}/api/announcements`);
       if (res.ok) setAnnouncements(await res.json());
     } catch (e) {
       console.error(e);
@@ -72,7 +76,7 @@ const AnnouncementManager: React.FC = () => {
     setIsCreating(true);
     try {
         const token = localStorage.getItem('token');
-        const res = await fetch('http://localhost:5000/api/announcements', {
+        const res = await fetch(`${API_BASE_URL}/api/announcements`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -100,7 +104,7 @@ const AnnouncementManager: React.FC = () => {
     setIsDeleting(true);
     try {
         const token = localStorage.getItem('token');
-        const res = await fetch(`http://localhost:5000/api/announcements/${deleteModal.id}`, { 
+        const res = await fetch(`${API_BASE_URL}/api/announcements/${deleteModal.id}`, { 
             method: 'DELETE',
             headers: { 'Authorization': `Bearer ${token}` } 
         });

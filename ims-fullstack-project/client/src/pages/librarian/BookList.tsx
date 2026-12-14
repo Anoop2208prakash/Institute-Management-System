@@ -29,12 +29,16 @@ interface NewBookData {
   quantity: number;
 }
 
+const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000')
+  .replace(/\/+$/, '')
+  .replace(/\/api$/, '');
+
 const BookList: React.FC = () => {
   const { user } = useAuth(); 
   const [books, setBooks] = useState<Book[]>([]);
   const [isLoading, setIsLoading] = useState(true); 
   const [searchTerm, setSearchTerm] = useState('');
-  
+
   // Alert State
   const [alertInfo, setAlertInfo] = useState<{show: boolean, type: AlertColor, msg: string}>({ 
     show: false, type: 'success', msg: '' 
@@ -44,7 +48,7 @@ const BookList: React.FC = () => {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [bookToDelete, setBookToDelete] = useState<{ id: string, title: string } | null>(null);
-  
+
   const [isCreating, setIsCreating] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
@@ -70,10 +74,10 @@ const BookList: React.FC = () => {
     setIsLoading(true);
     try {
       const token = localStorage.getItem('token'); // <--- Get Token
-      const res = await fetch('http://localhost:5000/api/library/books', {
+      const res = await fetch(`${API_BASE_URL}/api/library/books`, {
           headers: { 'Authorization': `Bearer ${token}` } // <--- Send Token
       });
-      
+
       if (res.ok) {
         const data = await res.json();
         if (Array.isArray(data)) setBooks(data);
@@ -95,7 +99,7 @@ const BookList: React.FC = () => {
     setIsCreating(true);
     try {
         const token = localStorage.getItem('token');
-        const res = await fetch('http://localhost:5000/api/library/books', {
+        const res = await fetch(`${API_BASE_URL}/api/library/books`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -130,11 +134,11 @@ const BookList: React.FC = () => {
       setIsDeleting(true);
       try {
           const token = localStorage.getItem('token');
-          const res = await fetch(`http://localhost:5000/api/library/books/${bookToDelete.id}`, { 
+          const res = await fetch(`${API_BASE_URL}/api/library/books/${bookToDelete.id}`, { 
               method: 'DELETE',
               headers: { 'Authorization': `Bearer ${token}` } // <--- Send Token
           });
-          
+
           if(res.ok) {
               void fetchBooks();
               setIsDeleteModalOpen(false);
@@ -158,7 +162,7 @@ const BookList: React.FC = () => {
 
   return (
     <div className="role-page">
-      
+
       <div className="page-header">
         <div className="header-content">
             <h2><FaBook /> Library Catalog</h2>
@@ -169,7 +173,7 @@ const BookList: React.FC = () => {
                 <FaSearch />
                 <input placeholder="Search Title, Author, ISBN..." value={searchTerm} onChange={e => setSearchTerm(e.target.value)} />
             </div>
-            
+
             {canManage && (
                 <button className="btn-add-primary" onClick={() => setIsCreateModalOpen(true)}>
                     <FaPlus /> Add Book
@@ -181,7 +185,7 @@ const BookList: React.FC = () => {
       <FeedbackAlert isOpen={alertInfo.show} type={alertInfo.type} message={alertInfo.msg} onClose={() => setAlertInfo({...alertInfo, show: false})} />
 
       <div className="roles-grid">
-        
+
         {/* Skeleton Loader */}
         {isLoading ? (
             Array.from(new Array(6)).map((_, index) => (
@@ -216,7 +220,7 @@ const BookList: React.FC = () => {
                             </span>
                         </div>
                     </div>
-                    
+
                     {canManage && (
                         <div className="card-actions">
                             <button className="delete-btn" onClick={() => openDeleteModal(book.id, book.title)}>

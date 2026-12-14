@@ -21,12 +21,16 @@ interface GatePassRecord {
   };
 }
 
+const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000')
+  .replace(/\/+$/, '')
+  .replace(/\/api$/, '');
+
 const ApplyGatePass: React.FC = () => {
   const [formData, setFormData] = useState({
     reason: '', outTime: '', inTime: '',
     date: new Date().toISOString().split('T')[0]
   });
-  
+
   const [history, setHistory] = useState<GatePassRecord[]>([]);
   const [selectedPass, setSelectedPass] = useState<GatePassRecord | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -47,15 +51,15 @@ const ApplyGatePass: React.FC = () => {
 
   const fetchData = useCallback(async () => {
     try {
-      const histRes = await fetch('http://localhost:5000/api/hostel/gatepass/my-requests', {
+      const histRes = await fetch(`${API_BASE_URL}/api/hostel/gatepass/my-requests`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       if (histRes.ok) setHistory(await histRes.json());
 
-      const profileRes = await fetch('http://localhost:5000/api/profile/me', {
+      const profileRes = await fetch(`${API_BASE_URL}/api/profile/me`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
-      
+
       if (profileRes.ok) {
         const data = await profileRes.json();
         setStudentInfo(data); 
@@ -69,7 +73,7 @@ const ApplyGatePass: React.FC = () => {
     e.preventDefault();
     setIsSubmitting(true);
     try {
-      const res = await fetch('http://localhost:5000/api/hostel/gatepass/apply', {
+      const res = await fetch(`${API_BASE_URL}/api/hostel/gatepass/apply`, {
         method: 'POST',
         headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
         body: JSON.stringify(formData)
@@ -247,7 +251,7 @@ const ApplyGatePass: React.FC = () => {
                     <div className="qr-section">
                       <div className="qr-container">
                         <QRCodeSVG 
-                          value={`http://localhost:5000/verify/${selectedPass.id}`} 
+                          value={`${API_BASE_URL}/verify/${selectedPass.id}`} 
                           size={60}
                           level="H" 
                         />

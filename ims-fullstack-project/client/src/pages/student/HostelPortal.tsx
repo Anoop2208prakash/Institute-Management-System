@@ -24,6 +24,10 @@ interface StudentAllocation {
     roommates: Roommate[];
 }
 
+const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000')
+    .replace(/\/+$/, '')
+    .replace(/\/api$/, '');
+
 const HostelPortal: React.FC = () => {
     const [allocation, setAllocation] = useState<StudentAllocation | null>(null);
     const [loading, setLoading] = useState(true);
@@ -35,7 +39,7 @@ const HostelPortal: React.FC = () => {
         if (!token) return;
         setLoading(true);
         try {
-            const res = await fetch('http://localhost:5000/api/hostel/my-allocation', {
+            const res = await fetch(`${API_BASE_URL}/api/hostel/my-allocation`, {
                 headers: { 'Authorization': `Bearer ${token}` }
             });
 

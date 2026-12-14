@@ -19,6 +19,10 @@ interface ClassData {
     students: Student[];
 }
 
+const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000')
+    .replace(/\/+$/, '')
+    .replace(/\/api$/, '');
+
 const MyClass: React.FC = () => {
   const [classes, setClasses] = useState<ClassData[]>([]);
   const [selectedClassId, setSelectedClassId] = useState<string>('');
@@ -28,10 +32,10 @@ const MyClass: React.FC = () => {
     const fetchClasses = async () => {
         try {
             const token = localStorage.getItem('token');
-            const res = await fetch('http://localhost:5000/api/teacher/my-class', {
+            const res = await fetch(`${API_BASE_URL}/api/teacher/my-class`, {
                 headers: { 'Authorization': `Bearer ${token}` }
             });
-            
+
             if(res.ok) {
                 const data = await res.json();
                 if (Array.isArray(data) && data.length > 0) {
@@ -54,7 +58,7 @@ const MyClass: React.FC = () => {
   const currentClass = classes.find(c => c.id === selectedClassId);
 
   if (loading) return <div style={{padding:'2rem', textAlign:'center', color:'var(--text-muted-color)'}}>Loading Class Data...</div>;
-  
+
   if (classes.length === 0) return (
     <div style={{padding:'3rem', textAlign:'center', color:'var(--text-muted-color)'}}>
         <h2>No Classes Assigned</h2>
@@ -67,7 +71,7 @@ const MyClass: React.FC = () => {
         <div className="page-header">
             <div className="header-content">
                 <h2><FaUsers /> My Class</h2>
-                
+
                 {/* --- CLASS SELECTOR --- */}
                 <div style={{marginTop:'0.5rem', display:'flex', alignItems:'center', gap:'10px'}}>
                     <span style={{color:'var(--text-muted-color)', fontSize:'0.9rem'}}>Viewing:</span>
@@ -106,13 +110,13 @@ const MyClass: React.FC = () => {
             {currentClass?.students.map(s => (
                 <div key={s.id} className="student-card">
                     <img 
-                        src={s.avatar ? `http://localhost:5000${s.avatar}` : `https://ui-avatars.com/api/?name=${s.name}&background=random`} 
+                        src={s.avatar ? `${API_BASE_URL}${s.avatar}` : `https://ui-avatars.com/api/?name=${s.name}&background=random`} 
                         className="student-avatar"
                         alt={s.name}
                     />
                     <h3 className="student-name">{s.name}</h3>
                     <span className="student-id">{s.admissionNo}</span>
-                    
+
                     <div className="student-info">
                         <FaPhone /> {s.phone || 'N/A'}
                     </div>

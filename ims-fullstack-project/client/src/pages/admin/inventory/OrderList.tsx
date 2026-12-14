@@ -25,11 +25,15 @@ interface Order {
   items: OrderItem[];
 }
 
+const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000')
+  .replace(/\/+$/, '')
+  .replace(/\/api$/, '');
+
 const OrderList: React.FC = () => {
   const [orders, setOrders] = useState<Order[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [loading, setLoading] = useState(true);
-  
+
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
@@ -45,7 +49,7 @@ const OrderList: React.FC = () => {
   const fetchOrders = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch('http://localhost:5000/api/orders');
+      const res = await fetch(`${API_BASE_URL}/api/orders`);
       if (res.ok) setOrders(await res.json());
     } catch (e) {
       console.error(e);
@@ -62,7 +66,7 @@ const OrderList: React.FC = () => {
   const handleStatusChange = async (e: React.MouseEvent, id: string, newStatus: string) => {
     e.stopPropagation(); 
     try {
-        const res = await fetch(`http://localhost:5000/api/orders/${id}/status`, {
+        const res = await fetch(`${API_BASE_URL}/api/orders/${id}/status`, {
             method: 'PUT',
             headers: {'Content-Type': 'application/json'},
             body: JSON.stringify({ status: newStatus })
@@ -120,7 +124,7 @@ const OrderList: React.FC = () => {
       <FeedbackAlert isOpen={alertInfo.show} type={alertInfo.type} message={alertInfo.msg} onClose={() => setAlertInfo({...alertInfo, show: false})} />
 
       <div className="orders-grid">
-        
+
         {/* --- SKELETON LOADER --- */}
         {loading ? (
             Array.from(new Array(5)).map((_, index) => (
@@ -188,7 +192,7 @@ const OrderList: React.FC = () => {
                         {order.status === 'DELIVERED' && (
                             <span className="completed-text">Completed <FaCheck /></span>
                         )}
-                        
+
                         <FaChevronRight style={{marginLeft:'auto', color:'var(--text-muted-color)'}} />
                     </div>
                 </div>

@@ -1,3 +1,4 @@
+
 // client/src/pages/admin/NewAdmissionPage.tsx
 import React, { useState, useEffect, useCallback, type ChangeEvent, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -11,6 +12,11 @@ import type { SelectChangeEvent } from '@mui/material';
 import { getCroppedImg } from '../../../utils/canvasUtils';
 import CustomDateTimePicker from '../../../components/common/CustomDateTimePicker';
 import CustomSelect from '../../../components/common/CustomSelect';
+
+// API Configuration
+const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000')
+    .replace(/\/+$/, '')
+    .replace(/\/api$/, '');
 
 interface ClassOption {
     id: string;
@@ -84,7 +90,7 @@ const NewAdmissionPage: React.FC = () => {
     useEffect(() => {
         const fetchClasses = async () => {
             try {
-                const res = await fetch('http://localhost:5000/api/classes');
+                const res = await fetch(`${API_BASE_URL}/api/classes`);
                 if (res.ok) {
                     const data = await res.json();
                     if (Array.isArray(data)) setClasses(data);
@@ -177,7 +183,7 @@ const NewAdmissionPage: React.FC = () => {
             const fullAddress = `${formData.presentAddressDetails}, ${formData.presentAddressDistrict}, ${formData.presentAddressDivision}`;
             submissionData.append('address', fullAddress);
 
-            const res = await fetch('http://localhost:5000/api/students/register', {
+            const res = await fetch(`${API_BASE_URL}/api/students/register`, {
                 method: 'POST',
                 headers: { 'Authorization': `Bearer ${token}` },
                 body: submissionData 

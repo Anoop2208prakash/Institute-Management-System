@@ -28,6 +28,10 @@ interface Student {
   avatar: string | null; // FIXED: Added avatar field for Cloudinary support
 }
 
+const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000')
+  .replace(/\/+$/, '')
+  .replace(/\/api$/, '');
+
 const RoomAllocation: React.FC = () => {
   // --- State Management ---
   const [rooms, setRooms] = useState<Room[]>([]);
@@ -53,8 +57,8 @@ const RoomAllocation: React.FC = () => {
     try {
       const headers = { 'Authorization': `Bearer ${token}` };
       const [roomRes, studentRes] = await Promise.all([
-        fetch('http://localhost:5000/api/hostel/rooms/available', { headers }),
-        fetch('http://localhost:5000/api/hostel/pending', { headers })
+        fetch(`${API_BASE_URL}/api/hostel/rooms/available`, { headers }),
+        fetch(`${API_BASE_URL}/api/hostel/pending`, { headers })
       ]);
 
       if (!roomRes.ok || !studentRes.ok) throw new Error(`Sync Error: ${roomRes.status}`);
@@ -97,7 +101,7 @@ const RoomAllocation: React.FC = () => {
   const handleAllocate = async (roomId: string) => {
     if (!selectedStudent) return;
     try {
-      const res = await fetch('http://localhost:5000/api/hostel/allocate', {
+      const res = await fetch(`${API_BASE_URL}/api/hostel/allocate`, {
         method: 'POST',
         headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ studentId: selectedStudent.studentId, roomId })

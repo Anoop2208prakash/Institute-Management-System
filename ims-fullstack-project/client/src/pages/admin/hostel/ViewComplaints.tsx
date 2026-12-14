@@ -25,6 +25,10 @@ interface Complaint {
   createdAt: string;
 }
 
+const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000')
+  .replace(/\/+$/, '')
+  .replace(/\/api$/, '');
+
 const ViewComplaints: React.FC = () => {
   const [complaints, setComplaints] = useState<Complaint[]>([]);
   const [loading, setLoading] = useState(true);
@@ -40,7 +44,7 @@ const ViewComplaints: React.FC = () => {
   const fetchComplaints = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch('http://localhost:5000/api/communication/complaints', {
+      const res = await fetch(`${API_BASE_URL}/api/communication/complaints`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       if (res.ok) setComplaints(await res.json());
@@ -59,7 +63,7 @@ const ViewComplaints: React.FC = () => {
     if (!selectedComplaint) return;
     setIsUpdating(true);
     try {
-      const res = await fetch(`http://localhost:5000/api/communication/complaints/${selectedComplaint.id}/status`, {
+      const res = await fetch(`${API_BASE_URL}/api/communication/complaints/${selectedComplaint.id}/status`, {
         method: 'PATCH',
         headers: {
           'Authorization': `Bearer ${token}`,

@@ -25,12 +25,16 @@ interface AdmitCardData {
   exams: ExamInfo[];
 }
 
+const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000')
+  .replace(/\/+$/, '')
+  .replace(/\/api$/, '');
+
 const AdmitCardPage: React.FC = () => {
   const [data, setData] = useState<AdmitCardData | null>(null);
 
   useEffect(() => {
     const token = localStorage.getItem('token');
-    fetch('http://localhost:5000/api/students/admit-card', {
+    fetch(`${API_BASE_URL}/api/students/admit-card`, {
         headers: { 'Authorization': `Bearer ${token}` }
     })
     .then(r => r.json())
@@ -44,9 +48,9 @@ const AdmitCardPage: React.FC = () => {
 
   return (
     <div className="admit-card-page">
-        
+
         <div className="admit-card" id="printable-area">
-            
+
             <div className="header">
                 <div className="institute-info">
                     <h1>IMS Institute</h1>
@@ -76,7 +80,7 @@ const AdmitCardPage: React.FC = () => {
                         <div className="placeholder"><FaUserGraduate /></div>
                     )}
                 </div>
-                
+
                 <div className="info-grid">
                     <div className="info-group">
                         <label>Student Name</label>

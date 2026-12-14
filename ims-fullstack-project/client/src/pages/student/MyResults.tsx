@@ -15,6 +15,10 @@ interface Result {
   grade: string;
 }
 
+const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000')
+  .replace(/\/+$/, '')
+  .replace(/\/api$/, '');
+
 const MyResults: React.FC = () => {
   const [results, setResults] = useState<Result[]>([]);
   const [loading, setLoading] = useState(true);
@@ -23,7 +27,7 @@ const MyResults: React.FC = () => {
     const fetchResults = async () => {
       const token = localStorage.getItem('token');
       try {
-        const res = await fetch('http://localhost:5000/api/students/my-results', {
+        const res = await fetch(`${API_BASE_URL}/api/students/my-results`, {
             headers: { 'Authorization': `Bearer ${token}` }
         });
         if (res.ok) setResults(await res.json());
@@ -51,7 +55,7 @@ const MyResults: React.FC = () => {
 
       <div className="list-container">
             {/* Loader Removed */}
-            
+
             {!loading && results.length > 0 ? results.map(result => (
                 <div key={result.id} className="list-item">
                     <div className="item-left">
@@ -65,7 +69,7 @@ const MyResults: React.FC = () => {
                             <span className="sub-text">{result.subject} ({result.semester})</span>
                         </div>
                     </div>
-                    
+
                     <div style={{textAlign:'right'}}>
                         <span style={{display:'block', fontWeight:700, fontSize:'1.1rem'}}>
                             {result.marks} / {result.total}

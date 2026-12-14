@@ -44,6 +44,10 @@ interface Resident {
   gender: string;
 }
 
+const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000')
+  .replace(/\/+$/, '')
+  .replace(/\/api$/, '');
+
 const HostelManagement: React.FC = () => {
   // --- State Management ---
   const [stats, setStats] = useState<HostelStats[]>([]);
@@ -64,7 +68,7 @@ const HostelManagement: React.FC = () => {
   const [residents, setResidents] = useState<Resident[]>([]);
   const [selectedStudent, setSelectedStudent] = useState<any | null>(null);
   const [targetRoomId, setTargetRoomId] = useState('');
-  const [roomSearchTerm, setRoomSearchTerm] = useState(''); 
+  const [roomSearchTerm, setRoomSearchTerm] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [hostelData, setHostelData] = useState({ name: '', type: 'BOYS', capacity: '50' });
@@ -83,8 +87,8 @@ const HostelManagement: React.FC = () => {
       };
 
       const [statsRes, pendingRes] = await Promise.all([
-        fetch('http://localhost:5000/api/hostel/stats', { headers }),
-        fetch('http://localhost:5000/api/hostel/pending', { headers })
+        fetch(`${API_BASE_URL}/api/hostel/stats`, { headers }),
+        fetch(`${API_BASE_URL}/api/hostel/pending`, { headers })
       ]);
 
       if (statsRes.ok && pendingRes.ok) {
@@ -103,7 +107,7 @@ const HostelManagement: React.FC = () => {
   // --- Logic: Gender-Specific Room Options ---
   const availableRoomOptions = useMemo(() => {
     if (!selectedStudent) return [];
-    
+
     const options: { value: string; label: string }[] = [];
     const targetType = selectedStudent.gender === 'MALE' ? 'BOYS' : 'GIRLS';
 
@@ -129,7 +133,7 @@ const HostelManagement: React.FC = () => {
   const handleViewResidents = async (hostel: HostelStats) => {
     setSelectedHostel(hostel);
     try {
-      const res = await fetch(`http://localhost:5000/api/hostel/${hostel.id}/residents`, {
+      const res = await fetch(`${API_BASE_URL}/api/hostel/${hostel.id}/residents`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       if (res.ok) {
@@ -146,7 +150,7 @@ const HostelManagement: React.FC = () => {
     if (!selectedStudent || !targetRoomId) return;
     setIsSubmitting(true);
     try {
-      const res = await fetch('http://localhost:5000/api/hostel/transfer', {
+      const res = await fetch(`${API_BASE_URL}/api/hostel/transfer`, {
         method: 'POST',
         headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ studentId: selectedStudent.studentId, newRoomId: targetRoomId })
@@ -166,7 +170,7 @@ const HostelManagement: React.FC = () => {
   const handleDeleteRoom = async (roomId: string) => {
     if (!window.confirm("Are you sure? This will remove the room from the database.")) return;
     try {
-      const res = await fetch(`http://localhost:5000/api/hostel/room/${roomId}`, {
+      const res = await fetch(`${API_BASE_URL}/api/hostel/room/${roomId}`, {
         method: 'DELETE',
         headers: { 'Authorization': `Bearer ${token}` }
       });
@@ -187,7 +191,7 @@ const HostelManagement: React.FC = () => {
     e.preventDefault();
     setIsSubmitting(true);
     try {
-      const res = await fetch('http://localhost:5000/api/hostel/create-hostel', {
+      const res = await fetch(`${API_BASE_URL}/api/hostel/create-hostel`, {
         method: 'POST',
         headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
         body: JSON.stringify(hostelData)
@@ -204,7 +208,7 @@ const HostelManagement: React.FC = () => {
     e.preventDefault();
     setIsSubmitting(true);
     try {
-      const res = await fetch('http://localhost:5000/api/hostel/rooms', {
+      const res = await fetch(`${API_BASE_URL}/api/hostel/rooms`, {
         method: 'POST',
         headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -227,7 +231,7 @@ const HostelManagement: React.FC = () => {
     if (!selectedStudent || !targetRoomId) return;
     setIsSubmitting(true);
     try {
-      const res = await fetch('http://localhost:5000/api/hostel/allocate', {
+      const res = await fetch(`${API_BASE_URL}/api/hostel/allocate`, {
         method: 'POST',
         headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ studentId: selectedStudent.studentId, roomId: targetRoomId })
@@ -384,7 +388,7 @@ const HostelManagement: React.FC = () => {
                       <td>{r.roomNumber}</td>
                       <td><code>{r.admissionNo}</code></td>
                       <td>
-                        <button 
+                        <button
                            className="transfer-inline-btn"
                            onClick={() => {
                              setSelectedStudent({ studentId: r.id, name: r.name, gender: r.gender });
@@ -413,7 +417,7 @@ const HostelManagement: React.FC = () => {
             </div>
             <p>Transferring <strong>{selectedStudent?.name}</strong></p>
             <form onSubmit={handleTransfer}>
-              <CustomSelect 
+              <CustomSelect
                 label={`Available ${selectedStudent?.gender === 'MALE' ? 'Boys' : 'Girls'} Rooms`}
                 placeholder="Choose new room..."
                 value={targetRoomId}
@@ -436,7 +440,7 @@ const HostelManagement: React.FC = () => {
             <div className="modal-header"><h3>New Hostel Block</h3><button onClick={() => setIsHostelModalOpen(false)}><FaTimes /></button></div>
             <form onSubmit={handleCreateHostel}>
               <div className="form-group"><label>Block Name</label><input type="text" required onChange={e => setHostelData({ ...hostelData, name: e.target.value })} /></div>
-              <CustomSelect 
+              <CustomSelect
                 label="Gender Type"
                 value={hostelData.type}
                 options={genderOptions}
@@ -472,7 +476,7 @@ const HostelManagement: React.FC = () => {
             <div className="modal-header"><h3>Allocate Room</h3><button onClick={() => setIsAllocationModalOpen(false)}><FaTimes /></button></div>
             <p>Assigning <strong>{selectedStudent?.name}</strong> ({selectedStudent?.gender === 'MALE' ? 'Male' : 'Female'})</p>
             <form onSubmit={handleAllocate}>
-              <CustomSelect 
+              <CustomSelect
                 label={`Select Available ${selectedStudent?.gender === 'MALE' ? 'Boys' : 'Girls'} Room`}
                 placeholder={availableRoomOptions.length > 0 ? "Choose an empty bed..." : "No matching rooms found"}
                 value={targetRoomId}

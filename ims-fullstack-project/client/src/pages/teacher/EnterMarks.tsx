@@ -22,12 +22,16 @@ interface StudentMark {
     totalMarks: number;
 }
 
+const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000')
+    .replace(/\/+$/, '')
+    .replace(/\/api$/, '');
+
 const EnterMarks: React.FC = () => {
     const [exams, setExams] = useState<ExamOption[]>([]);
     const [selectedExam, setSelectedExam] = useState('');
     const [students, setStudents] = useState<StudentMark[]>([]);
     const [loading, setLoading] = useState(false);
-    
+
     const [alertInfo, setAlertInfo] = useState<{show: boolean, type: AlertColor, msg: string}>({ show: false, type: 'success', msg: '' });
 
     const showAlert = (type: AlertColor, msg: string) => {
@@ -41,7 +45,7 @@ const EnterMarks: React.FC = () => {
             const token = localStorage.getItem('token');
             if (!token) return;
             try {
-                const res = await fetch('http://localhost:5000/api/marks/exams', {
+                const res = await fetch(`${API_BASE_URL}/api/marks/exams`, {
                     headers: { 'Authorization': `Bearer ${token}` }
                 });
                 if(res.ok) {
@@ -60,7 +64,7 @@ const EnterMarks: React.FC = () => {
             setLoading(true);
             const token = localStorage.getItem('token');
             try {
-                const res = await fetch(`http://localhost:5000/api/marks/sheet/${selectedExam}`, {
+                const res = await fetch(`${API_BASE_URL}/api/marks/sheet/${selectedExam}`, {
                     headers: { 'Authorization': `Bearer ${token}` }
                 });
                 if(res.ok) {
@@ -86,7 +90,7 @@ const EnterMarks: React.FC = () => {
     const handleSave = async () => {
         const token = localStorage.getItem('token');
         try {
-            const res = await fetch('http://localhost:5000/api/marks', {
+            const res = await fetch(`${API_BASE_URL}/api/marks`, {
                 method: 'POST',
                 headers: { 
                     'Content-Type': 'application/json',
@@ -112,7 +116,7 @@ const EnterMarks: React.FC = () => {
     return (
         <div className="marks-page">
             <FeedbackAlert isOpen={alertInfo.show} type={alertInfo.type} message={alertInfo.msg} onClose={() => setAlertInfo({...alertInfo, show:false})} />
-            
+
             <div className="page-header">
                 <h2><FaPenNib /> Enter Marks</h2>
             </div>
@@ -139,7 +143,7 @@ const EnterMarks: React.FC = () => {
                         <span>Marks Obtained</span>
                         <span>Total Marks</span>
                     </div>
-                    
+
                     {/* --- SKELETON LOADER --- */}
                     {loading ? (
                          Array.from(new Array(5)).map((_, index) => (
@@ -159,7 +163,7 @@ const EnterMarks: React.FC = () => {
                             <div key={s.studentId} className="table-row">
                                 <span className="name">{s.name}</span>
                                 <span className="roll">{s.admissionNo}</span>
-                                
+
                                 {/* Wrapper for Input + Total to keep them together on mobile */}
                                 <div style={{display:'flex', alignItems:'center', gap:'10px', width:'100%'}}>
                                     <input 
@@ -175,7 +179,7 @@ const EnterMarks: React.FC = () => {
                             </div>
                         ))
                     )}
-                    
+
                     <div className="table-footer">
                         <button onClick={handleSave}><FaSave style={{marginRight:'8px'}}/> Save Marks</button>
                     </div>
