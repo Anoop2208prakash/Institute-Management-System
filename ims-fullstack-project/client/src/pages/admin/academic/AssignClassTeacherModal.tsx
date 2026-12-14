@@ -5,6 +5,10 @@ import './AssignClassTeacherModal.scss';
 import type { SelectChangeEvent } from '@mui/material';
 import CustomSelect from '../../../components/common/CustomSelect';
 
+const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000')
+  .replace(/\/+$/, '')
+  .replace(/\/api$/, '');
+
 interface Props {
   isOpen: boolean;
   onClose: () => void;
@@ -26,7 +30,7 @@ export const AssignClassTeacherModal: React.FC<Props> = ({ isOpen, onClose, clas
     if (isOpen) {
         setSelectedTeacher(classData.teacherId || '');
         // Fetch Teachers
-        fetch('http://localhost:5000/api/staff')
+        fetch(`${API_BASE_URL}/api/staff`)
             .then(res => res.json())
             .then(data => {
                 if(Array.isArray(data)) {

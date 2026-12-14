@@ -5,6 +5,10 @@ import type { SelectChangeEvent } from '@mui/material';
 import './CreateSemesterModal.scss'; // New dedicated SCSS
 import CustomSelect from '../../../components/common/CustomSelect';
 
+const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000')
+  .replace(/\/+$/, '')
+  .replace(/\/api$/, '');
+
 // 1. Export Interface
 export interface SemesterFormData {
   name: string;
@@ -36,7 +40,7 @@ export const CreateSemesterModal: React.FC<CreateSemesterModalProps> = ({
   useEffect(() => {
     if (isOpen) {
         const token = localStorage.getItem('token'); 
-        fetch('http://localhost:5000/api/classes', {
+        fetch(`${API_BASE_URL}/api/classes`, {
             headers: { 'Authorization': `Bearer ${token}` }
         })
             .then(res => res.json())

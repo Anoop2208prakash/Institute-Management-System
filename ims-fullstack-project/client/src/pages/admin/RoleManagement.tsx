@@ -8,6 +8,10 @@ import './RoleManagement.scss';
 import { CreateRoleModal } from './CreateRoleModal';
 import type { AlertColor } from '@mui/material';
 
+const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000')
+  .replace(/\/+$/, '')
+  .replace(/\/api$/, '');
+
 interface Role {
   id: string;
   name: string;
@@ -48,7 +52,7 @@ const RoleManagement: React.FC = () => {
   const fetchRoles = useCallback(async () => {
     setIsLoading(true);
     try {
-      const res = await fetch('http://localhost:5000/api/roles');
+      const res = await fetch(`${API_BASE_URL}/api/roles`);
       if (!res.ok) throw new Error('Failed to fetch');
       const data = await res.json();
       if (Array.isArray(data)) setRoles(data);
@@ -65,7 +69,7 @@ const RoleManagement: React.FC = () => {
   const handleCreate = async (newRoleData: { displayName: string; description: string }) => {
     setIsCreating(true);
     try {
-      const res = await fetch('http://localhost:5000/api/roles', {
+      const res = await fetch(`${API_BASE_URL}/api/roles`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(newRoleData)
@@ -94,7 +98,7 @@ const RoleManagement: React.FC = () => {
     if (!roleToDelete) return;
     setIsDeleting(true);
     try {
-      const res = await fetch(`http://localhost:5000/api/roles/${roleToDelete.id}`, { method: 'DELETE' });
+      const res = await fetch(`${API_BASE_URL}/api/roles/${roleToDelete.id}`, { method: 'DELETE' });
       if (res.ok) {
         void fetchRoles();
         setIsDeleteModalOpen(false);

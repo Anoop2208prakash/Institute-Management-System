@@ -8,6 +8,10 @@ import { type AlertColor } from '@mui/material/Alert';
 import './ExamManager.scss'; 
 import { CreateExamModal, type ExamFormData } from './CreateExamModal';
 
+const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000')
+  .replace(/\/+$/, '')
+  .replace(/\/api$/, '');
+
 interface Exam {
   id: string;
   name: string;
@@ -40,7 +44,7 @@ const ExamManager: React.FC = () => {
   const fetchExams = useCallback(async () => {
     setIsLoading(true);
     try {
-      const res = await fetch('http://localhost:5000/api/exams');
+      const res = await fetch(`${API_BASE_URL}/api/exams`);
       if (res.ok) setExams(await res.json());
     } catch (e) {
       console.error(e);
@@ -55,7 +59,7 @@ const ExamManager: React.FC = () => {
   const handleCreate = async (data: ExamFormData) => {
     setIsCreating(true);
     try {
-        const res = await fetch('http://localhost:5000/api/exams', {
+        const res = await fetch(`${API_BASE_URL}/api/exams`, {
             method: 'POST',
             headers: {'Content-Type': 'application/json'},
             body: JSON.stringify(data)
@@ -78,7 +82,7 @@ const ExamManager: React.FC = () => {
   const handleDelete = async () => {
     setIsDeleting(true);
     try {
-        const res = await fetch(`http://localhost:5000/api/exams/${deleteModal.id}`, { method: 'DELETE' });
+        const res = await fetch(`${API_BASE_URL}/api/exams/${deleteModal.id}`, { method: 'DELETE' });
         if(res.ok) {
             void fetchExams();
             setDeleteModal({ show: false, id: '', name: '' });

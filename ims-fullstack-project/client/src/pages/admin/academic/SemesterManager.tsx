@@ -11,6 +11,10 @@ import { type AlertColor } from '@mui/material/Alert';
 import './SemesterManager.scss'; 
 import { CreateSemesterModal, type SemesterFormData } from './CreateSemesterModal';
 
+const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000')
+  .replace(/\/+$/, '')
+  .replace(/\/api$/, '');
+
 // --- Interfaces ---
 interface Semester {
   id: string;
@@ -64,8 +68,8 @@ const SemesterManager: React.FC = () => {
 
     try {
       const [semRes, progRes] = await Promise.all([
-          fetch('http://localhost:5000/api/semesters', { headers }),
-          fetch('http://localhost:5000/api/classes', { headers })
+          fetch(`${API_BASE_URL}/api/semesters`, { headers }),
+          fetch(`${API_BASE_URL}/api/classes`, { headers })
       ]);
 
       if (semRes.ok && progRes.ok) {
@@ -87,7 +91,7 @@ const SemesterManager: React.FC = () => {
     setIsCreating(true);
     const token = localStorage.getItem('token');
     try {
-        const res = await fetch('http://localhost:5000/api/semesters', {
+        const res = await fetch(`${API_BASE_URL}/api/semesters`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -114,7 +118,7 @@ const SemesterManager: React.FC = () => {
     setIsDeleting(true);
     const token = localStorage.getItem('token');
     try {
-        const res = await fetch(`http://localhost:5000/api/semesters/${deleteModal.id}`, { 
+        const res = await fetch(`${API_BASE_URL}/api/semesters/${deleteModal.id}`, { 
             method: 'DELETE',
             headers: { 'Authorization': `Bearer ${token}` }
         });

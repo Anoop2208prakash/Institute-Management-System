@@ -11,6 +11,10 @@ import { type AlertColor } from '@mui/material/Alert';
 import './SubjectManager.scss'; // Reuse similar styles
 import { CreateSubjectModal, type SubjectFormData } from './CreateSubjectModal';
 
+const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000')
+  .replace(/\/+$/, '')
+  .replace(/\/api$/, '');
+
 // --- Interfaces ---
 interface Subject {
   id: string;
@@ -70,9 +74,9 @@ const SubjectManager: React.FC = () => {
 
     try {
       const [subjRes, classRes, semRes] = await Promise.all([
-          fetch('http://localhost:5000/api/subjects', { headers }),
-          fetch('http://localhost:5000/api/classes', { headers }),
-          fetch('http://localhost:5000/api/semesters', { headers })
+          fetch(`${API_BASE_URL}/api/subjects`, { headers }),
+          fetch(`${API_BASE_URL}/api/classes`, { headers }),
+          fetch(`${API_BASE_URL}/api/semesters`, { headers })
       ]);
 
       if (subjRes.ok && classRes.ok && semRes.ok) {
@@ -95,7 +99,7 @@ const SubjectManager: React.FC = () => {
     setIsCreating(true);
     const token = localStorage.getItem('token');
     try {
-        const res = await fetch('http://localhost:5000/api/subjects', {
+        const res = await fetch(`${API_BASE_URL}/api/subjects`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -122,7 +126,7 @@ const SubjectManager: React.FC = () => {
     setIsDeleting(true);
     const token = localStorage.getItem('token');
     try {
-        const res = await fetch(`http://localhost:5000/api/subjects/${deleteModal.id}`, { 
+        const res = await fetch(`${API_BASE_URL}/api/subjects/${deleteModal.id}`, { 
             method: 'DELETE',
             headers: { 'Authorization': `Bearer ${token}` }
         });

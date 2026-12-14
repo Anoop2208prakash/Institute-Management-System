@@ -3,6 +3,10 @@ import React, { useState, useEffect } from 'react';
 import { FaUser, FaIdBadge, FaEdit } from 'react-icons/fa';
 import './Profile.scss';
 
+const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000')
+  .replace(/\/+$/, '')
+  .replace(/\/api$/, '');
+
 // Interface matching the API response structure
 interface ProfileData {
   id: string;
@@ -30,7 +34,7 @@ const Profile: React.FC = () => {
     const fetchProfile = async () => {
       try {
         const token = localStorage.getItem('token');
-        const res = await fetch('http://localhost:5000/api/profile/me', {
+        const res = await fetch(`${API_BASE_URL}/api/profile/me`, {
           headers: { 'Authorization': `Bearer ${token}` }
         });
         
@@ -50,9 +54,9 @@ const Profile: React.FC = () => {
   if (!profile) return <div style={{padding: '2rem'}}>Profile not found.</div>;
 
   /**
-   * FIXED: Avatar source logic for Cloudinary integration.
-   * profile.avatar now contains the full absolute URL (https://res.cloudinary.com/...)
-   * Prepending 'http://localhost:5000' is removed to support remote hosting.
+- FIXED: Avatar source logic for Cloudinary integration.
+- profile.avatar now contains the full absolute URL (https://res.cloudinary.com/...)
+- Prepending 'http://localhost:5000' is removed to support remote hosting.
    */
   const avatarUrl = profile.avatar 
     ? profile.avatar 

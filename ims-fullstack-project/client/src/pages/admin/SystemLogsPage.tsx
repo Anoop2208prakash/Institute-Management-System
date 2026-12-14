@@ -2,6 +2,10 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import './SystemLogsPage.scss';
 
+const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000')
+  .replace(/\/+$/, '')
+  .replace(/\/api$/, '');
+
 interface LogEntry {
   id: string;
   type: 'LIBRARY' | 'COMPLAINT' | 'SYSTEM';
@@ -18,7 +22,7 @@ const SystemLogsPage: React.FC = () => {
   const fetchLogs = async () => {
     try {
       setLoading(true);
-      const response = await axios.get('http://localhost:5000/api/logs', {
+      const response = await axios.get(`${API_BASE_URL}/api/logs`, {
         headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
       });
       setLogs(response.data);

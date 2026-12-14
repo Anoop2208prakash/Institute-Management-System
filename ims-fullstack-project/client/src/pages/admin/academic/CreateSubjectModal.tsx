@@ -5,6 +5,10 @@ import type { SelectChangeEvent } from '@mui/material';
 import CustomSelect from '../../../components/common/CustomSelect';
 import './CreateSubjectModal.scss'; // Dedicated SCSS
 
+const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000')
+  .replace(/\/+$/, '')
+  .replace(/\/api$/, '');
+
 // 1. Define Interfaces
 export interface SubjectFormData {
   name: string;
@@ -64,9 +68,9 @@ export const CreateSubjectModal: React.FC<CreateSubjectModalProps> = ({
         const headers = { 'Authorization': `Bearer ${token}` };
 
         Promise.all([
-            fetch('http://localhost:5000/api/classes', { headers }).then(res => res.json()),
-            fetch('http://localhost:5000/api/staff', { headers }).then(res => res.json()),
-            fetch('http://localhost:5000/api/semesters', { headers }).then(res => res.json()) 
+            fetch(`${API_BASE_URL}/api/classes`, { headers }).then(res => res.json()),
+            fetch(`${API_BASE_URL}/api/staff`, { headers }).then(res => res.json()),
+            fetch(`${API_BASE_URL}/api/semesters`, { headers }).then(res => res.json()) 
         ]).then(([classesData, staffData, semesterData]) => {
             if (Array.isArray(classesData)) setClasses(classesData);
             if (Array.isArray(semesterData)) setSemesters(semesterData);

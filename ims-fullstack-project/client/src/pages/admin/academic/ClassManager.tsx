@@ -9,6 +9,10 @@ import './ClassManager.scss';
 import { CreateClassModal, type ClassFormData } from './CreateClassModal';
 import { AssignClassTeacherModal } from './AssignClassTeacherModal';
 
+const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000')
+  .replace(/\/+$/, '')
+  .replace(/\/api$/, '');
+
 interface ClassData {
   id: string;
   name: string;
@@ -48,7 +52,7 @@ const ClassManager: React.FC = () => {
     const token = localStorage.getItem('token'); // <--- GET TOKEN
 
     try {
-      const res = await fetch('http://localhost:5000/api/classes', {
+      const res = await fetch(`${API_BASE_URL}/api/classes`, {
         headers: {
             'Authorization': `Bearer ${token}` // <--- ATTACH TOKEN
         }
@@ -73,7 +77,7 @@ const ClassManager: React.FC = () => {
     const token = localStorage.getItem('token'); // <--- GET TOKEN
 
     try {
-        const res = await fetch('http://localhost:5000/api/classes', {
+        const res = await fetch(`${API_BASE_URL}/api/classes`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -103,7 +107,7 @@ const ClassManager: React.FC = () => {
     const token = localStorage.getItem('token'); // <--- GET TOKEN
 
     try {
-        const res = await fetch(`http://localhost:5000/api/classes/${deleteModal.id}`, { 
+        const res = await fetch(`${API_BASE_URL}/api/classes/${deleteModal.id}`, { 
             method: 'DELETE',
             headers: {
                 'Authorization': `Bearer ${token}` // <--- ATTACH TOKEN
@@ -131,7 +135,7 @@ const ClassManager: React.FC = () => {
     const token = localStorage.getItem('token'); // <--- GET TOKEN
 
     try {
-        const res = await fetch(`http://localhost:5000/api/classes/${classId}`, {
+        const res = await fetch(`${API_BASE_URL}/api/classes/${classId}`, {
             method: 'PUT',
             headers: {
                 'Content-Type': 'application/json',

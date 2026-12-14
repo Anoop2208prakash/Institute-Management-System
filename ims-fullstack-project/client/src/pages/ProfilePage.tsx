@@ -5,6 +5,10 @@ import Cropper from 'react-easy-crop';
 import { getCroppedImg } from '../utils/canvasUtils';
 import './ProfilePage.scss';
 
+const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000')
+  .replace(/\/+$/, '')
+  .replace(/\/api$/, '');
+
 // --- TYPES ---
 
 interface ProfileData {
@@ -57,7 +61,7 @@ const ProfilePage: React.FC = () => {
   const fetchProfile = async () => {
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch('http://localhost:5000/api/profile/me', {
+      const res = await fetch(`${API_BASE_URL}/api/profile/me`, {
           headers: { 'Authorization': `Bearer ${token}` }
       });
       if (res.ok) {
@@ -133,7 +137,7 @@ const ProfilePage: React.FC = () => {
       // FIXED: Key changed to 'avatar' to match Cloudinary middleware and database field
       if (newAvatar) data.append('avatar', newAvatar); 
 
-      const res = await fetch('http://localhost:5000/api/profile/me', {
+      const res = await fetch(`${API_BASE_URL}/api/profile/me`, {
         method: 'PUT',
         headers: { 'Authorization': `Bearer ${token}` },
         body: data
@@ -160,9 +164,9 @@ const ProfilePage: React.FC = () => {
   };
 
   /**
-   * FIXED: currentAvatar logic for Cloudinary.
-   * profile.avatar now contains the full absolute URL from MongoDB Atlas.
-   * Prepending 'http://localhost:5000' has been removed to support remote hosting.
+- FIXED: currentAvatar logic for Cloudinary.
+- profile.avatar now contains the full absolute URL from MongoDB Atlas.
+- Prepending 'http://localhost:5000' has been removed to support remote hosting.
    */
   const currentAvatar = previewUrl 
     ? previewUrl 

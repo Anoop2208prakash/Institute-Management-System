@@ -5,6 +5,10 @@ import Skeleton from '@mui/material/Skeleton';
 import styles from './IDCardPage.module.scss';
 import logo from '../assets/image/logo.png'; 
 
+const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000')
+  .replace(/\/+$/, '')
+  .replace(/\/api$/, '');
+
 interface ProfileData {
   id: string;
   name: string;
@@ -31,7 +35,7 @@ const IDCardPage: React.FC = () => {
     const fetchProfile = async () => {
       try {
         const token = localStorage.getItem('token');
-        const response = await fetch('http://localhost:5000/api/profile/me', {
+        const response = await fetch(`${API_BASE_URL}/api/profile/me`, {
             headers: { 'Authorization': `Bearer ${token}` }
         });
 

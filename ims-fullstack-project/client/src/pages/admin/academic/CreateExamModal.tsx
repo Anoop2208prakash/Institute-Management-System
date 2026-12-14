@@ -6,6 +6,10 @@ import CustomSelect from '../../../components/common/CustomSelect';
 import CustomDateTimePicker from '../../../components/common/CustomDateTimePicker';
 import './CreateExamModal.scss'; // Dedicated SCSS
 
+const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000')
+  .replace(/\/+$/, '')
+  .replace(/\/api$/, '');
+
 export interface ExamFormData {
   name: string;
   date: string;
@@ -46,9 +50,9 @@ export const CreateExamModal: React.FC<CreateExamModalProps> = ({
         const headers = { 'Authorization': `Bearer ${token}` };
 
         Promise.all([
-            fetch('http://localhost:5000/api/classes', { headers }).then(r => r.json()),
-            fetch('http://localhost:5000/api/subjects', { headers }).then(r => r.json()),
-            fetch('http://localhost:5000/api/semesters', { headers }).then(r => r.json())
+            fetch(`${API_BASE_URL}/api/classes`, { headers }).then(r => r.json()),
+            fetch(`${API_BASE_URL}/api/subjects`, { headers }).then(r => r.json()),
+            fetch(`${API_BASE_URL}/api/semesters`, { headers }).then(r => r.json())
         ]).then(([cls, sub, sem]) => {
             if(Array.isArray(cls)) setClasses(cls as ClassOpt[]);
             if(Array.isArray(sub)) setAllSubjects(sub as SubjectOpt[]);

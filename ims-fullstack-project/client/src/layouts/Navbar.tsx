@@ -5,6 +5,10 @@ import { FaMoon, FaSun, FaUser, FaSignOutAlt, FaBell, FaSearch, FaBars } from 'r
 import LinearProgress from '@mui/material/LinearProgress'; 
 import './Navbar.scss'; 
 
+const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000')
+  .replace(/\/+$/, '')
+  .replace(/\/api$/, '');
+
 interface NavbarProps {
   theme: string;
   toggleTheme: () => void;
@@ -32,7 +36,7 @@ const Navbar: React.FC<NavbarProps> = ({ theme, toggleTheme, isLoading, toggleSi
       const token = localStorage.getItem('token');
       if (!token) return;
       try {
-        const res = await fetch('http://localhost:5000/api/profile/me', {
+        const res = await fetch(`${API_BASE_URL}/api/profile/me`, {
           headers: { 'Authorization': `Bearer ${token}` }
         });
         if (res.ok) {
@@ -69,9 +73,9 @@ const Navbar: React.FC<NavbarProps> = ({ theme, toggleTheme, isLoading, toggleSi
   const currentTitle = getPageTitle(location.pathname);
 
   /**
-   * FIXED: avatarUrl logic for Cloudinary integration.
-   * If user.avatar exists, it is used directly as it contains the full Cloudinary URL.
-   * Removed prepending 'http://localhost:5000' which was causing broken links.
+- FIXED: avatarUrl logic for Cloudinary integration.
+- If user.avatar exists, it is used directly as it contains the full Cloudinary URL.
+- Removed prepending 'http://localhost:5000' which was causing broken links.
    */
   const avatarUrl = user?.avatar 
     ? user.avatar 

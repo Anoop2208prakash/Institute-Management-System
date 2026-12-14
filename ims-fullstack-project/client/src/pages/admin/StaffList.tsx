@@ -6,6 +6,10 @@ import Skeleton from '@mui/material/Skeleton';
 import { DeleteModal } from '../../components/common/DeleteModal';
 import './StaffList.scss';
 
+const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000')
+  .replace(/\/+$/, '')
+  .replace(/\/api$/, '');
+
 interface Staff {
   id: string;
   name: string;
@@ -29,7 +33,7 @@ const StaffList: React.FC = () => {
   const fetchStaff = useCallback(async () => {
     setIsLoading(true);
     try {
-      const res = await fetch('http://localhost:5000/api/staff');
+      const res = await fetch(`${API_BASE_URL}/api/staff`);
       if (res.ok) {
         setStaff(await res.json());
       }
@@ -59,7 +63,7 @@ const StaffList: React.FC = () => {
     setIsDeleting(true);
     
     try {
-      const res = await fetch(`http://localhost:5000/api/staff/${staffToDelete.id}`, {
+      const res = await fetch(`${API_BASE_URL}/api/staff/${staffToDelete.id}`, {
         method: 'DELETE',
       });
       
