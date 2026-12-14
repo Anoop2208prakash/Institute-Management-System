@@ -10,9 +10,9 @@ The application uses React, TypeScript, Express.js, Prisma, MongoDB Atlas, and C
 
 | Service | URL |
 |---|---|
-| Frontend | [IMS Pro Application](https://institute-management-system-beta.vercel.app) |
+| Frontend | [IMS Pro Application](https://ims-manag-anoop.vercel.app) |
 | Backend | [IMS Pro Backend](https://institute-management-system-d69u.vercel.app) |
-| API Health Check | [Backend Health](https://institute-management-system-d69u.vercel.app/api/health) |
+| API Health Check | [Backend Health](https://ims-manag-anoop.vercel.app/api/health) |
 
 ---
 
