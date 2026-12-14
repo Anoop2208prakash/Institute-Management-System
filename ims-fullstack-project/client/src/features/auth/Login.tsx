@@ -6,23 +6,29 @@ import FeedbackAlert from '../../components/common/FeedbackAlert';
 import { type AlertColor } from '@mui/material/Alert';
 import { useAuth } from '../../context/AuthContext';
 import './Login.scss';
-import logo from '../../assets/image/logo.png'; 
+import logo from '../../assets/image/logo.png';
+
+const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000')
+  .replace(/\/+$/, '')
+  .replace(/\/api$/, '');
 
 const Login: React.FC = () => {
   const navigate = useNavigate();
   const { login } = useAuth();
-  
+
   const [credentials, setCredentials] = useState({ email: '', password: '' });
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState({ email: '', password: '' });
 
   const [alertInfo, setAlertInfo] = useState<{
-    show: boolean; 
-    type: AlertColor; 
+    show: boolean;
+    type: AlertColor;
     msg: string;
-  }>({ 
-    show: false, type: 'error', msg: '' 
+  }>({
+    show: false,
+    type: 'error',
+    msg: '',
   });
 
   const validate = () => {
@@ -58,10 +64,10 @@ const Login: React.FC = () => {
     if (!validate()) return;
 
     setLoading(true);
-    setAlertInfo(prev => ({ ...prev, show: false }));
+    setAlertInfo((prev) => ({ ...prev, show: false }));
 
     try {
-      const response = await fetch('http://localhost:5000/api/auth/login', {
+      const response = await fetch(`${API_BASE_URL}/api/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(credentials),
@@ -72,18 +78,20 @@ const Login: React.FC = () => {
       if (response.ok) {
         login(data.token, data.user);
         setAlertInfo({ show: true, type: 'success', msg: 'Login successful! Redirecting...' });
-        setTimeout(() => navigate('/dashboard'), 800); 
+        setTimeout(() => navigate('/dashboard'), 800);
       } else {
-        setAlertInfo({ 
-            show: true, 
-            type: 'error', 
-            msg: data.message || 'Invalid email or password.' 
+        setAlertInfo({
+          show: true,
+          type: 'error',
+          msg: data.message || 'Invalid email or password.',
         });
       }
     } catch (err) {
-      console.error("Login Error:", err);
-      setAlertInfo({ 
-          show: true, type: 'error', msg: 'Unable to connect to server.' 
+      console.error('Login Error:', err);
+      setAlertInfo({
+        show: true,
+        type: 'error',
+        msg: 'Unable to connect to server.',
       });
     } finally {
       setLoading(false);
@@ -92,23 +100,29 @@ const Login: React.FC = () => {
 
   return (
     <div className="login-page">
-      <FeedbackAlert 
-        isOpen={alertInfo.show} type={alertInfo.type} 
-        message={alertInfo.msg} onClose={() => setAlertInfo({ ...alertInfo, show: false })}
+      <FeedbackAlert
+        isOpen={alertInfo.show}
+        type={alertInfo.type}
+        message={alertInfo.msg}
+        onClose={() => setAlertInfo({ ...alertInfo, show: false })}
       />
 
       {/* LEFT: Brand Section (Hidden on Mobile) */}
       <div className="login-banner">
         <div className="banner-content">
           <img src={logo} alt="IMS Logo" />
-          <h1>Institute Management<br/>System Pro</h1>
+          <h1>
+            Institute Management
+            <br />
+            System Pro
+          </h1>
           <p>
-            The centralized platform for students, teachers, and admins. 
+            The centralized platform for students, teachers, and admins.
             Manage your academic journey with ease.
           </p>
-          
+
           <div className="feature-pill">
-            <FaCheckCircle style={{color: '#ffd700'}} /> 
+            <FaCheckCircle style={{ color: '#ffd700' }} />
             <span>v2.0 Now Live</span>
             &nbsp; with Online Exams
           </div>
@@ -118,29 +132,29 @@ const Login: React.FC = () => {
       {/* RIGHT: Form Section */}
       <div className="login-form-container">
         <div className="login-box">
-          
           {/* --- MOBILE ONLY HEADER --- */}
           <div className="mobile-brand">
-             <img src={logo} alt="IMS" />
-             <h2>IMS Pro</h2>
+            <img src={logo} alt="IMS" />
+            <h2>IMS Pro</h2>
           </div>
 
           <div className="header">
             <h2>Welcome back</h2>
             <p>Please enter your details to sign in.</p>
           </div>
-          
+
           <form onSubmit={handleSubmit}>
-            
             {/* Email Input */}
             <div className="input-group">
               <label htmlFor="email">Email</label>
               <div className="input-wrapper">
                 <FaEnvelope />
-                <input 
-                  type="email" name="email" 
+                <input
+                  type="email"
+                  name="email"
                   className={errors.email ? 'error' : ''}
-                  value={credentials.email} onChange={handleChange} 
+                  value={credentials.email}
+                  onChange={handleChange}
                   placeholder="Enter your email"
                 />
               </div>
@@ -152,11 +166,12 @@ const Login: React.FC = () => {
               <label htmlFor="password">Password</label>
               <div className="input-wrapper">
                 <FaLock />
-                <input 
-                  type={showPassword ? "text" : "password"} 
+                <input
+                  type={showPassword ? 'text' : 'password'}
                   name="password"
                   className={errors.password ? 'error' : ''}
-                  value={credentials.password} onChange={handleChange} 
+                  value={credentials.password}
+                  onChange={handleChange}
                   placeholder="••••••••"
                 />
                 <div className="toggle-password" onClick={() => setShowPassword(!showPassword)}>
@@ -179,7 +194,9 @@ const Login: React.FC = () => {
           </form>
 
           <div className="footer">
-            <p>Don't have an account? <Link to="/staff-register">Staff Registration</Link></p>
+            <p>
+              Don't have an account? <Link to="/staff-register">Staff Registration</Link>
+            </p>
           </div>
         </div>
       </div>
