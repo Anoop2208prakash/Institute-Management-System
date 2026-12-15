@@ -143,15 +143,25 @@ const ProfilePage: React.FC = () => {
         body: data
       });
 
+      const rawText = await res.text();
+      let responseData: { message?: string } = {};
+      if (rawText) {
+        try {
+          responseData = JSON.parse(rawText);
+        } catch {
+          responseData = { message: rawText };
+        }
+      }
+
       if (res.ok) {
         setIsEditing(false);
         fetchProfile(); 
       } else {
-        const errorData = await res.json();
-        alert(`Update Failed: ${errorData.message || 'Server error'}`);
+        alert(`Update Failed: ${responseData.message || `Server error (${res.status})`}`);
       }
     } catch (error) {
       console.error("Update error", error);
+      alert("Update Failed: Network or unexpected error.");
     }
   };
 
