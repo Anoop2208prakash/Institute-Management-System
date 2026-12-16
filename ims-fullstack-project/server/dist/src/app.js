@@ -36,11 +36,28 @@ dotenv_1.default.config();
 const app = (0, express_1.default)();
 // --- MIDDLEWARES ---
 app.use(express_1.default.json());
-// FIXED: Added 'PATCH' and 'OPTIONS' to resolve CORS preflight errors
+const allowedOrigins = [
+    'http://localhost:5173',
+    'https://institute-management-system-beta.vercel.app',
+    ...(process.env.CLIENT_URL
+        ? process.env.CLIENT_URL.split(',').map((url) => url.trim().replace(/\/$/, ''))
+        : []),
+];
 app.use((0, cors_1.default)({
-    origin: 'http://localhost:5173',
+    origin: (origin, callback) => {
+        // Allow same-origin, server-to-server, mobile, or curl/Postman calls without an Origin header
+        if (!origin)
+            return callback(null, true);
+        const normalizedOrigin = origin.replace(/\/$/, '');
+        if (allowedOrigins.includes(normalizedOrigin) ||
+            normalizedOrigin.endsWith('.vercel.app')) {
+            return callback(null, true);
+        }
+        return callback(new Error(`Not allowed by CORS: ${origin}`));
+    },
     credentials: true,
-    methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS']
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
 }));
 // Static Files
 app.use('/uploads', express_1.default.static(path_1.default.join(__dirname, '../uploads')));

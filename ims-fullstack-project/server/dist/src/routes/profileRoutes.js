@@ -1,15 +1,27 @@
-// server/src/routes/profileRoutes.ts
-import { Router } from 'express';
-import { getProfile, updateMyProfile } from '../controllers/profileController';
-import { authenticate } from '../middlewares/auth';
-import { upload } from '../middlewares/upload';
+// server/src/routes/profileRoutes.js
+const express = require("express");
+const profileController = require("../controllers/profileController");
+const { authenticate } = require("../middlewares/auth");
+const { upload } = require("../middlewares/upload");
 
-const router = Router();
+const router = express.Router();
 
-router.get('/', authenticate, getProfile);
-router.get('/me', authenticate, getProfile);
+// GET personal profile data
+router.get("/", authenticate, profileController.getProfile);
+router.get("/me", authenticate, profileController.getProfile);
 
-router.put('/', authenticate, upload.single('avatar'), updateMyProfile);
-router.put('/me', authenticate, upload.single('avatar'), updateMyProfile);
+// PUT update personal profile and upload a new avatar
+router.put(
+  "/me",
+  authenticate,
+  upload.single("avatar"),
+  profileController.updateMyProfile
+);
+router.put(
+  "/",
+  authenticate,
+  upload.single("avatar"),
+  profileController.updateMyProfile
+);
 
-export default router;
+module.exports = router;

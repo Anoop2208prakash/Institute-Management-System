@@ -1,5 +1,5 @@
 // server/src/app.ts
-import express, { Application, Request, Response } from 'express';
+import express, { Application, Request, Response, NextFunction } from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import path from 'path';
@@ -35,6 +35,7 @@ const app: Application = express();
 
 // --- MIDDLEWARES ---
 app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
 
 const allowedOrigins = [
   'http://localhost:5173',
@@ -47,7 +48,6 @@ const allowedOrigins = [
 app.use(
   cors({
     origin: (origin, callback) => {
-      // Allow same-origin, server-to-server, mobile, or curl/Postman calls without an Origin header
       if (!origin) return callback(null, true);
 
       const normalizedOrigin = origin.replace(/\/$/, '');
@@ -96,8 +96,24 @@ app.use('/api/communication', communicationRoutes);
 app.use('/api/logs', logRoutes);
 
 // Health Check
-app.get('/api/health', (req: Request, res: Response) => {
+app.get('/api/health', (_req: Request, res: Response) => {
   res.status(200).json({ status: 'success', message: 'Backend is active' });
 });
+
+// // JSON 404 for unmatched /api routes
+// app.use('/api', (req: Request, res: Response) => {
+//   res.status(404).json({
+//     message: `Route not found: ${req.method} ${req.originalUrl}`,
+//   });
+// });
+
+// // Global JSON Error Handler (prevents HTML error responses)
+// app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
+//   console.error('Unhandled Server Error:', err);
+//   const status = err?.status || err?.statusCode || 500;
+//   res.status(status).json({
+//     message: err?.message || 'Internal Server Error',
+//   });
+// });
 
 export default app;
