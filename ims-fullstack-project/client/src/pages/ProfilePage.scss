@@ -1,40 +1,62 @@
 // client/src/pages/ProfilePage.scss
 
 .profile-page {
+    --profile-field-height: 42px;
+    --profile-label-height: 20px;
+
     max-width: 1000px;
+    width: 100%;
     margin: 0 auto;
     display: flex;
     flex-direction: column;
     gap: 2rem;
+    box-sizing: border-box;
 
-    // 1. Top Cover Area
+    // --- TOP COVER AREA ---
     .profile-cover {
         height: 150px;
-        background: linear-gradient(135deg, var(--primary-color), #8250df);
+        background: linear-gradient(
+            135deg,
+            var(--primary-color),
+            #8250df
+        );
         border-radius: 12px 12px 0 0;
         position: relative;
-        margin-bottom: 3rem; // Space for avatar overlap
+        margin-bottom: 3rem;
     }
 
-    // 2. Main Content Grid
+    // --- MAIN CONTENT GRID ---
     .profile-content {
         display: grid;
-        grid-template-columns: 300px 1fr;
+        grid-template-columns: 300px minmax(0, 1fr);
         gap: 2rem;
-        margin-top: -80px; // Pull up to overlap cover
+        margin-top: -80px;
         padding: 0 2rem;
+        box-sizing: border-box;
+        align-items: start;
 
-        @media (max-width: 768px) {
-            grid-template-columns: 1fr;
-            margin-top: -60px;
-            text-align: center;
+        @media (max-width: 900px) {
+            grid-template-columns: 260px minmax(0, 1fr);
+            gap: 1.5rem;
+            padding: 0 1.5rem;
         }
 
-        // --- Left Column: Identity Card ---
+        @media (max-width: 768px) {
+            grid-template-columns: minmax(0, 1fr);
+            margin-top: -60px;
+            padding: 0 1rem;
+            gap: 1.5rem;
+        }
+
+        // ------------------------------------------
+        // LEFT COLUMN: IDENTITY CARD
+        // ------------------------------------------
         .identity-column {
             display: flex;
             flex-direction: column;
             gap: 1.5rem;
+            min-width: 0;
+            width: 100%;
 
             .avatar-card {
                 background-color: var(--card-bg-default);
@@ -46,6 +68,8 @@
                 align-items: center;
                 box-shadow: var(--box-shadow-2);
                 position: relative;
+                box-sizing: border-box;
+                width: 100%;
 
                 .avatar-wrapper {
                     width: 140px;
@@ -53,16 +77,19 @@
                     border-radius: 50%;
                     border: 5px solid var(--card-bg-default);
                     overflow: hidden;
-                    margin-top: -80px; // Pull up
+                    margin-top: -80px;
                     margin-bottom: 1rem;
                     background-color: var(--bg-secondary-color);
                     box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
                     position: relative;
+                    flex-shrink: 0;
+                    box-sizing: border-box;
 
                     img {
                         width: 100%;
                         height: 100%;
                         object-fit: cover;
+                        display: block;
                     }
 
                     .edit-overlay {
@@ -90,7 +117,9 @@
                 h2 {
                     color: var(--heading-color);
                     font-size: 1.5rem;
-                    margin: 0 0 0.5rem 0;
+                    margin: 0 0 0.5rem;
+                    text-align: center;
+                    overflow-wrap: anywhere;
                 }
 
                 .role-badge {
@@ -103,15 +132,27 @@
                     font-weight: 600;
                     text-transform: uppercase;
                     letter-spacing: 0.5px;
+                    text-align: center;
                 }
 
                 .actions {
                     margin-top: 1.5rem;
                     width: 100%;
 
+                    > div {
+                        align-items: center;
+
+                        button {
+                            flex: 1;
+                            min-width: 0;
+                        }
+                    }
+
                     button {
                         width: 100%;
-                        padding: 0.75rem;
+                        height: var(--profile-field-height);
+                        min-height: var(--profile-field-height);
+                        padding: 0 0.75rem;
                         border-radius: 6px;
                         border: 1px solid var(--btn-border-light-color);
                         background: transparent;
@@ -122,20 +163,33 @@
                         display: flex;
                         align-items: center;
                         justify-content: center;
+                        box-sizing: border-box;
+                        white-space: nowrap;
 
-                        &:hover {
+                        &:hover:not(:disabled) {
                             background-color: var(--bg-secondary-color);
                             border-color: var(--primary-color);
                             color: var(--primary-color);
+                        }
+
+                        &:disabled {
+                            opacity: 0.6;
+                            cursor: not-allowed;
                         }
                     }
                 }
             }
         }
 
-        // --- Right Column: Details ---
+        // ------------------------------------------
+        // RIGHT COLUMN: PERSONAL INFORMATION
+        // ------------------------------------------
         .details-column {
-            padding-top: 4rem; // Offset for cover overlap alignment
+            padding-top: 0;
+            margin: 0;
+            min-width: 0;
+            width: 100%;
+            align-self: start;
 
             .info-card {
                 background-color: var(--card-bg-default);
@@ -143,7 +197,18 @@
                 border-radius: 12px;
                 padding: 2rem;
                 box-shadow: var(--box-shadow-1);
+                box-sizing: border-box;
+                width: 100%;
 
+                @media (max-width: 900px) {
+                    padding: 1.5rem;
+                }
+
+                @media (max-width: 480px) {
+                    padding: 1.25rem;
+                }
+
+                // --- CARD HEADER ---
                 .card-header {
                     display: flex;
                     justify-content: space-between;
@@ -154,86 +219,393 @@
 
                     h3 {
                         margin: 0;
+                        padding: 0;
                         color: var(--heading-color);
                         font-size: 1.2rem;
+                        font-weight: 600;
+                        line-height: 1.5;
                     }
                 }
 
+                // ------------------------------------------
+                // PERSONAL INFORMATION GRID
+                // ------------------------------------------
                 .info-grid {
                     display: grid;
-                    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-                    gap: 1.5rem;
+                    grid-template-columns: repeat(2, minmax(0, 1fr));
+                    grid-auto-rows: auto;
+                    column-gap: 1.5rem;
+                    row-gap: 1.25rem;
+                    align-items: stretch;
+                    width: 100%;
 
+                    @media (max-width: 480px) {
+                        grid-template-columns: minmax(0, 1fr);
+                        gap: 1rem;
+                    }
+
+                    // ------------------------------------------
+                    // COMMON FIELD LAYOUT
+                    // ------------------------------------------
                     .info-item {
-                        display: flex;
-                        flex-direction: column;
-                        gap: 0.25rem;
+                        display: grid;
 
-                        label {
-                            font-size: 0.85rem;
-                            color: var(--text-muted-color);
-                            text-transform: uppercase;
-                            font-weight: 600;
+                        // Every field has the same two rows:
+                        // Row 1: Label
+                        // Row 2: Input / Select / Read-only value
+                        grid-template-rows:
+                            var(--profile-label-height)
+                            minmax(var(--profile-field-height), auto);
+
+                        row-gap: 6px;
+                        align-items: start;
+                        align-content: start;
+                        justify-items: stretch;
+
+                        min-width: 0;
+                        width: 100%;
+                        margin: 0;
+                        padding: 0;
+                        box-sizing: border-box;
+                        text-align: left;
+
+                        // --- FIELD LABEL ---
+                        > label {
+                            grid-row: 1;
                             display: flex;
                             align-items: center;
+                            justify-content: flex-start;
                             gap: 0.5rem;
+
+                            width: 100%;
+                            height: var(--profile-label-height);
+                            min-height: var(--profile-label-height);
+
+                            margin: 0 !important;
+                            padding: 0 !important;
+
+                            font-size: 0.85rem;
+                            font-weight: 600;
+                            line-height: 20px;
+                            color: var(--text-muted-color);
+                            text-transform: uppercase;
+                            box-sizing: border-box;
+                            white-space: nowrap;
+
+                            svg {
+                                width: 14px;
+                                height: 14px;
+                                font-size: 14px;
+                                flex-shrink: 0;
+                                display: block;
+                            }
                         }
 
-                        span {
-                            font-size: 1rem;
-                            color: var(--font-color);
+                        // --- READ ONLY VALUES ---
+                        > span {
+                            grid-row: 2;
+                            display: flex;
+                            align-items: center;
+
+                            width: 100%;
+                            min-width: 0;
+                            min-height: var(--profile-field-height);
+
+                            margin: 0 !important;
+                            padding: 0;
+
+                            font-size: 0.95rem;
                             font-weight: 500;
+                            line-height: 1.5;
+                            color: var(--font-color);
+                            box-sizing: border-box;
+                            overflow-wrap: anywhere;
 
                             &.read-only {
                                 opacity: 0.7;
                                 cursor: not-allowed;
                             }
                         }
+
+                        // --- NATIVE INPUT FIELDS ---
+                        > .edit-input {
+                            grid-row: 2;
+                            display: block;
+
+                            width: 100%;
+                            min-width: 0;
+                            height: var(--profile-field-height);
+                            min-height: var(--profile-field-height);
+                            max-height: var(--profile-field-height);
+
+                            margin: 0 !important;
+                            padding: 0 12px;
+
+                            border: 1px solid var(--form-input-border-color);
+                            border-radius: 6px;
+                            background: var(--bg-secondary-color);
+                            color: var(--font-color);
+
+                            font-size: 0.95rem;
+                            font-weight: 400;
+                            font-family: inherit;
+                            line-height: normal;
+                            box-sizing: border-box;
+
+                            &:focus {
+                                outline: none;
+                                border-color: var(--primary-color);
+                                background: var(--bg-color);
+                            }
+
+                            &:disabled {
+                                opacity: 0.6;
+                                cursor: not-allowed;
+                            }
+                        }
+
+                        // ------------------------------------------
+                        // CUSTOM SELECT ROOT WRAPPER
+                        // ------------------------------------------
+
+                        // Reset extra spacing from CustomSelect's
+                        // outer wrapper.
+                        > div {
+                            grid-row: 2;
+                            width: 100%;
+                            min-width: 0;
+                            margin: 0 !important;
+                            padding: 0 !important;
+                            box-sizing: border-box;
+                            align-self: start;
+                        }
+
+                        // --- MUI FORM CONTROL ---
+                        .MuiFormControl-root {
+                            display: flex !important;
+                            flex-direction: column;
+                            justify-content: flex-start;
+
+                            width: 100% !important;
+                            min-width: 0 !important;
+                            height: var(--profile-field-height) !important;
+                            min-height: var(--profile-field-height) !important;
+
+                            margin: 0 !important;
+                            padding: 0 !important;
+                            gap: 0 !important;
+                            box-sizing: border-box;
+                        }
+
+                        // ProfilePage already has a field label.
+                        // Remove the empty internal MUI label.
+                        .MuiInputLabel-root {
+                            display: none !important;
+                        }
+
+                        // ------------------------------------------
+                        // MUI SELECT INPUT CONTAINER
+                        // ------------------------------------------
+                        .MuiOutlinedInput-root {
+                            display: flex !important;
+                            align-items: center !important;
+
+                            width: 100% !important;
+                            min-width: 0 !important;
+
+                            height: var(--profile-field-height) !important;
+                            min-height: var(--profile-field-height) !important;
+                            max-height: var(--profile-field-height) !important;
+
+                            margin: 0 !important;
+                            padding: 0 !important;
+
+                            position: relative;
+                            border-radius: 6px !important;
+                            background-color: var(--bg-secondary-color) !important;
+                            color: var(--font-color);
+                            box-sizing: border-box !important;
+
+                            font-family: inherit;
+                            font-size: 0.95rem;
+                            font-weight: 400;
+                            line-height: normal;
+
+                            // --- SELECT BORDER ---
+                            .MuiOutlinedInput-notchedOutline {
+                                position: absolute;
+                                inset: 0 !important;
+
+                                margin: 0 !important;
+                                padding: 0 !important;
+
+                                border: 1px solid
+                                    var(--form-input-border-color) !important;
+
+                                border-radius: 6px !important;
+                                box-sizing: border-box;
+                                min-width: 0;
+
+                                legend {
+                                    display: none !important;
+                                    width: 0 !important;
+                                    height: 0 !important;
+                                    padding: 0 !important;
+                                }
+                            }
+
+                            &:hover:not(.Mui-disabled) {
+                                .MuiOutlinedInput-notchedOutline {
+                                    border-color: var(--primary-color) !important;
+                                }
+                            }
+
+                            &.Mui-focused {
+                                background-color: var(--bg-color) !important;
+
+                                .MuiOutlinedInput-notchedOutline {
+                                    border-color: var(--primary-color) !important;
+                                    border-width: 1px !important;
+                                }
+                            }
+
+                            &.Mui-disabled {
+                                opacity: 0.6;
+                                cursor: not-allowed;
+                            }
+                        }
+
+                        // ------------------------------------------
+                        // MUI SELECT VALUE
+                        // ------------------------------------------
+                        .MuiSelect-select {
+                            display: flex !important;
+                            align-items: center !important;
+                            justify-content: flex-start;
+
+                            width: 100%;
+                            height: 100% !important;
+                            min-height: 0 !important;
+
+                            margin: 0 !important;
+                            padding: 0 36px 0 12px !important;
+
+                            box-sizing: border-box !important;
+                            border: none !important;
+                            background: transparent !important;
+
+                            font-family: inherit;
+                            font-size: 0.95rem !important;
+                            font-weight: 400 !important;
+                            line-height: normal !important;
+                            color: var(--font-color);
+
+                            white-space: nowrap;
+                            overflow: hidden;
+                            text-overflow: ellipsis;
+                        }
+
+                        // --- DROPDOWN ICON ---
+                        .MuiSelect-icon {
+                            position: absolute;
+                            top: 50% !important;
+                            right: 10px !important;
+
+                            width: 20px;
+                            height: 20px;
+
+                            color: var(--text-muted-color);
+                            transform: translateY(-50%) !important;
+
+                            &.MuiSelect-iconOpen {
+                                transform:
+                                    translateY(-50%)
+                                    rotate(180deg) !important;
+                            }
+                        }
+
+                        // --- REMOVE EMPTY HELPER SPACING ---
+                        .MuiFormHelperText-root:empty {
+                            display: none !important;
+                            margin: 0 !important;
+                            padding: 0 !important;
+                        }
                     }
                 }
             }
         }
     }
+
+    // ------------------------------------------
+    // PROFILE EDIT INPUT STYLES
+    // ------------------------------------------
+    .edit-input {
+        width: 100%;
+        min-width: 0;
+        height: var(--profile-field-height);
+        padding: 0 12px;
+        margin: 0;
+
+        border: 1px solid var(--form-input-border-color);
+        border-radius: 6px;
+        background: var(--bg-secondary-color);
+        color: var(--font-color);
+
+        font-size: 0.95rem;
+        font-family: inherit;
+        box-sizing: border-box;
+
+        transition:
+            border-color 0.2s,
+            background-color 0.2s;
+
+        &::placeholder {
+            color: var(--text-muted-color);
+            opacity: 0.8;
+        }
+
+        &.name-input {
+            height: var(--profile-field-height);
+            min-height: var(--profile-field-height);
+            margin-bottom: 0.5rem;
+            text-align: center;
+            font-weight: 700;
+            font-size: 1.2rem;
+            border: 1px dashed var(--border-light-color);
+        }
+
+        &:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            background: var(--bg-color);
+        }
+
+        &:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+    }
 }
 
-// --- Global Input Styles for Edit Mode ---
-.edit-input {
-    width: 100%;
-    padding: 8px 12px;
-    border: 1px solid var(--form-input-border-color);
-    border-radius: 6px;
-    background: var(--bg-secondary-color);
-    color: var(--font-color);
-    font-size: 0.95rem;
-    transition: border-color 0.2s;
-
-    &.name-input {
-        margin-bottom: 0.5rem;
-        text-align: center;
-        font-weight: 700;
-        font-size: 1.2rem;
-        border: 1px dashed var(--border-light-color);
-    }
-
-    &:focus {
-        outline: none;
-        border-color: var(--primary-color);
-        background: var(--bg-color);
-    }
-}
-
-// --- Cropper Modal ---
+// ------------------------------------------
+// CROPPER MODAL
+// ------------------------------------------
 .cropper-modal {
     position: fixed;
     top: 0;
     left: 0;
     width: 100vw;
     height: 100vh;
-    background-color: rgba(0, 0, 0, 0.85); // Dark overlay
+
+    background-color: rgba(0, 0, 0, 0.85);
     z-index: 1000;
+
     display: flex;
     justify-content: center;
     align-items: center;
+
+    padding: 1rem;
+    box-sizing: border-box;
 
     .cropper-container {
         width: 90%;
@@ -241,14 +613,19 @@
         background-color: var(--card-bg-default);
         border-radius: 12px;
         overflow: hidden;
+
         display: flex;
         flex-direction: column;
 
         .crop-area {
             position: relative;
-            height: 300px; // Height of the crop window
+            height: 300px;
             width: 100%;
             background-color: #333;
+
+            @media (max-width: 480px) {
+                height: 250px;
+            }
         }
 
         .controls {
@@ -260,28 +637,38 @@
             .zoom-range {
                 width: 100%;
                 cursor: pointer;
+                margin: 0;
             }
 
             .buttons {
                 display: flex;
                 gap: 1rem;
                 justify-content: flex-end;
+                align-items: center;
 
                 button {
                     padding: 0.6rem 1.2rem;
+                    min-height: 40px;
                     border-radius: 6px;
                     border: none;
                     cursor: pointer;
                     font-weight: 600;
+
                     display: flex;
                     align-items: center;
+                    justify-content: center;
                     gap: 0.5rem;
+
+                    &:disabled {
+                        opacity: 0.6;
+                        cursor: not-allowed;
+                    }
 
                     &.btn-cancel {
                         background-color: var(--bg-secondary-color);
                         color: var(--font-color);
 
-                        &:hover {
+                        &:hover:not(:disabled) {
                             background-color: var(--border-light-color);
                         }
                     }
@@ -290,9 +677,19 @@
                         background-color: var(--btn-primary-bg);
                         color: #fff;
 
-                        &:hover {
+                        &:hover:not(:disabled) {
                             background-color: var(--btn-primary-hover-bg);
                         }
+                    }
+                }
+
+                @media (max-width: 480px) {
+                    gap: 0.5rem;
+
+                    button {
+                        flex: 1;
+                        padding: 0.6rem 0.75rem;
+                        font-size: 0.85rem;
                     }
                 }
             }

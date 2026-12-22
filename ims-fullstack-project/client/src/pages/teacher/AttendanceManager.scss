@@ -42,7 +42,7 @@
         border: 1px solid var(--card-border-color);
         display: flex;
         gap: 1.5rem;
-        align-items: flex-end;
+        align-items: flex-start;
         flex-wrap: wrap;
 
         .form-group {
@@ -51,6 +51,7 @@
             display: flex;
             flex-direction: column;
             gap: 6px;
+            margin-bottom: 0;
 
             label {
                 font-size: 0.85rem;
@@ -68,13 +69,54 @@
                 color: var(--font-color);
                 outline: none;
                 width: 100%;
+                box-sizing: border-box;
 
                 &:focus {
                     border-color: var(--primary-color);
                 }
             }
+
+            // CustomSelect and CustomDateTimePicker
+            .MuiFormControl-root {
+                width: 100%;
+                margin-bottom: 0;
+            }
+
+            .MuiOutlinedInput-root {
+                height: 42px;
+                min-height: 42px;
+                box-sizing: border-box;
+            }
+
+            .MuiOutlinedInput-input {
+                border: none;
+                background: transparent;
+                box-sizing: border-box;
+            }
+
+            .MuiSelect-select {
+                display: flex;
+                align-items: center;
+                box-sizing: border-box;
+            }
+
+            // Support MUI DatePicker field
+            .MuiPickersInputBase-root {
+                height: 42px;
+                min-height: 42px;
+                box-sizing: border-box;
+            }
+
+            > fieldset {
+                border: none;
+                padding: 0;
+                margin: 0;
+                min-width: 0;
+                width: 100%;
+            }
         }
 
+        // --- Load Sheet Button ---
         .btn-fetch {
             padding: 10px 24px;
             background: var(--primary-color);
@@ -88,7 +130,15 @@
             justify-content: center;
             gap: 8px;
             height: 42px;
+            min-height: 42px;
             white-space: nowrap;
+            box-sizing: border-box;
+            flex-shrink: 0;
+
+            // FIX: Align button with input fields
+            align-self: flex-start;
+            margin-top: 27px;
+            margin-bottom: 0;
 
             &:disabled {
                 opacity: 0.6;
@@ -109,10 +159,14 @@
 
             .form-group {
                 min-width: 0;
+                width: 100%;
             }
 
             .btn-fetch {
                 width: 100%;
+                margin-top: 0;
+                margin-bottom: 0;
+                align-self: stretch;
             }
         }
     }
@@ -206,7 +260,6 @@
                     display: none;
                 }
 
-                // Hide label to save space
                 button {
                     flex: 1;
                     text-align: center;
@@ -242,22 +295,19 @@
                 letter-spacing: 0.5px;
             }
 
+            // STATUS
             span:nth-child(2) {
                 text-align: center;
             }
 
-            // STATUS
+            // ACTION
             span:nth-child(3) {
                 text-align: right;
             }
 
-            // ACTION
-
             @media (max-width: 768px) {
                 display: none;
             }
-
-            // Hide header on mobile
         }
 
         .table-body {
@@ -429,6 +479,7 @@
         }
     }
 
+    // --- 4. Save Bar ---
     .save-bar {
         display: flex;
         justify-content: flex-end;

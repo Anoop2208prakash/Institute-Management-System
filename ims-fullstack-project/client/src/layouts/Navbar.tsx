@@ -1,11 +1,22 @@
 // client/src/layouts/Navbar.tsx
-import React, { useState, useEffect, useRef } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom'; 
-import { FaMoon, FaSun, FaUser, FaSignOutAlt, FaBell, FaSearch, FaBars } from 'react-icons/fa';
-import LinearProgress from '@mui/material/LinearProgress'; 
-import './Navbar.scss'; 
 
-const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000')
+import React, { useState, useEffect, useRef } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
+import {
+  FaMoon,
+  FaSun,
+  FaUser,
+  FaSignOutAlt,
+  FaBell,
+  FaSearch,
+  FaBars
+} from 'react-icons/fa';
+import LinearProgress from '@mui/material/LinearProgress';
+import './Navbar.scss';
+
+const API_BASE_URL = (
+  import.meta.env.VITE_API_URL || 'http://localhost:5000'
+)
   .replace(/\/+$/, '')
   .replace(/\/api$/, '');
 
@@ -23,119 +34,488 @@ interface UserProfile {
   role?: string;
 }
 
-const Navbar: React.FC<NavbarProps> = ({ theme, toggleTheme, isLoading, toggleSidebar }) => {
+interface SearchPage {
+  name: string;
+  path: string;
+}
+
+const Navbar: React.FC<NavbarProps> = ({
+  theme,
+  toggleTheme,
+  isLoading,
+  toggleSidebar
+}) => {
   const navigate = useNavigate();
-  const location = useLocation(); 
-  
+  const location = useLocation();
+
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [user, setUser] = useState<UserProfile | null>(null);
-  const dropdownRef = useRef<HTMLDivElement>(null);
 
+  const dropdownRef = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<HTMLDivElement>(null);
+
+  // Search states
+  const [searchTerm, setSearchTerm] = useState('');
+  const [searchPages, setSearchPages] = useState<SearchPage[]>([]);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(-1);
+
+  // Fetch user profile
   useEffect(() => {
     const fetchProfile = async () => {
       const token = localStorage.getItem('token');
+
       if (!token) return;
+
       try {
-        const res = await fetch(`${API_BASE_URL}/api/profile/me`, {
-          headers: { 'Authorization': `Bearer ${token}` }
-        });
+        const res = await fetch(
+          `${API_BASE_URL}/api/profile/me`,
+          {
+            headers: {
+              Authorization: `Bearer ${token}`
+            }
+          }
+        );
+
         if (res.ok) {
           const data = await res.json();
           setUser(data);
         }
-      } catch (error) { console.error(error); }
-    };
-    fetchProfile();
-  }, []);
-
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
-        setIsProfileOpen(false);
+      } catch (error) {
+        console.error('Profile Error:', error);
       }
     };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+
+    void fetchProfile();
   }, []);
 
+  // Collect available pages from the existing sidebar
+  const collectSearchPages = () => {
+    const links = document.querySelectorAll<HTMLAnchorElement>(
+      '.sidebar a[href], aside a[href], [role="navigation"] a[href]'
+    );
+
+    const pages: SearchPage[] = [];
+    const uniquePaths = new Set<string>();
+
+    links.forEach(link => {
+      const href = link.getAttribute('href');
+
+      if (!href || href.startsWith('#')) return;
+
+      const url = new URL(href, window.location.origin);
+
+      if (url.origin !== window.location.origin) return;
+
+      const path = url.pathname + url.search;
+
+      if (
+        path === '/login' ||
+        path === '/logout' ||
+        uniquePaths.has(path)
+      ) {
+        return;
+      }
+
+      const name =
+        link.textContent?.trim().replace(/\s+/g, ' ') ||
+        link.getAttribute('aria-label') ||
+        link.getAttribute('title') ||
+        url.pathname
+          .split('/')
+          .filter(Boolean)
+          .pop()
+          ?.replace(/-/g, ' ');
+
+      if (!name) return;
+
+      uniquePaths.add(path);
+
+      pages.push({
+        name: name.charAt(0).toUpperCase() + name.slice(1),
+        path
+      });
+    });
+
+    if (!uniquePaths.has('/profile')) {
+      pages.push({
+        name: 'My Profile',
+        path: '/profile'
+      });
+    }
+
+    setSearchPages(pages);
+  };
+
+  // Filter matching pages
+  const searchValue = searchTerm.trim().toLowerCase();
+
+  const filteredPages = searchValue
+    ? searchPages
+        .filter(page =>
+          page.name.toLowerCase().includes(searchValue) ||
+          page.path
+            .replace(/[-/]/g, ' ')
+            .toLowerCase()
+            .includes(searchValue)
+        )
+        .sort((a, b) => {
+          const aStarts = a.name
+            .toLowerCase()
+            .startsWith(searchValue);
+
+          const bStarts = b.name
+            .toLowerCase()
+            .startsWith(searchValue);
+
+          return Number(bStarts) - Number(aStarts);
+        })
+        .slice(0, 7)
+    : [];
+
+  // Close dropdowns when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        dropdownRef.current &&
+        !dropdownRef.current.contains(event.target as Node)
+      ) {
+        setIsProfileOpen(false);
+      }
+
+      if (
+        searchRef.current &&
+        !searchRef.current.contains(event.target as Node)
+      ) {
+        setIsSearchOpen(false);
+        setActiveIndex(-1);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+
+    return () => {
+      document.removeEventListener(
+        'mousedown',
+        handleClickOutside
+      );
+    };
+  }, []);
+
+  // Reset search when navigating
+  useEffect(() => {
+    setSearchTerm('');
+    setIsSearchOpen(false);
+    setActiveIndex(-1);
+    setIsProfileOpen(false);
+  }, [location.pathname, location.search]);
+
+  // Handle search input
+  const handleSearchChange = (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const value = e.target.value;
+
+    collectSearchPages();
+
+    setSearchTerm(value);
+    setIsSearchOpen(value.trim().length > 0);
+    setActiveIndex(-1);
+  };
+
+  // Navigate to selected page
+  const handleSearchSelect = (path: string) => {
+    navigate(path);
+
+    setSearchTerm('');
+    setIsSearchOpen(false);
+    setActiveIndex(-1);
+  };
+
+  // Keyboard navigation
+  const handleSearchKeyDown = (
+    e: React.KeyboardEvent<HTMLInputElement>
+  ) => {
+    if (e.key === 'Escape') {
+      setIsSearchOpen(false);
+      setActiveIndex(-1);
+      return;
+    }
+
+    if (!filteredPages.length) return;
+
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setIsSearchOpen(true);
+
+      setActiveIndex(prev =>
+        prev < filteredPages.length - 1
+          ? prev + 1
+          : 0
+      );
+    }
+
+    if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setIsSearchOpen(true);
+
+      setActiveIndex(prev =>
+        prev > 0
+          ? prev - 1
+          : filteredPages.length - 1
+      );
+    }
+
+    if (e.key === 'Enter' && isSearchOpen) {
+      e.preventDefault();
+
+      const selectedPage =
+        filteredPages[activeIndex >= 0 ? activeIndex : 0];
+
+      if (selectedPage) {
+        handleSearchSelect(selectedPage.path);
+      }
+    }
+  };
+
+  // Logout
   const handleLogout = () => {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
-    navigate('/login');
+
+    navigate('/login', { replace: true });
   };
 
+  // Page title
   const getPageTitle = (pathname: string) => {
-      if (pathname === '/' || pathname.includes('/dashboard')) return 'Dashboard';
-      const cleanPath = pathname.split('/').pop()?.replace(/-/g, ' ');
-      return cleanPath ? cleanPath.charAt(0).toUpperCase() + cleanPath.slice(1) : 'Home';
+    if (
+      pathname === '/' ||
+      pathname.includes('/dashboard')
+    ) {
+      return 'Dashboard';
+    }
+
+    const cleanPath = pathname
+      .split('/')
+      .filter(Boolean)
+      .pop()
+      ?.replace(/-/g, ' ');
+
+    return cleanPath
+      ? cleanPath.charAt(0).toUpperCase() +
+          cleanPath.slice(1)
+      : 'Home';
   };
 
   const currentTitle = getPageTitle(location.pathname);
 
-  /**
-- FIXED: avatarUrl logic for Cloudinary integration.
-- If user.avatar exists, it is used directly as it contains the full Cloudinary URL.
-- Removed prepending 'http://localhost:5000' which was causing broken links.
-   */
-  const avatarUrl = user?.avatar 
-    ? user.avatar 
-    : `https://ui-avatars.com/api/?name=${user?.name || 'User'}&background=0D8ABC&color=fff`;
+  // Cloudinary avatar
+  const fallbackAvatar =
+    `https://ui-avatars.com/api/?name=${
+      encodeURIComponent(user?.name || 'User')
+    }&background=0D8ABC&color=fff`;
+
+  const avatarUrl = user?.avatar || fallbackAvatar;
 
   return (
     <header className="navbar">
-      
+
       {/* Left Actions */}
-      <div className="navbar-left" style={{display:'flex', alignItems:'center', gap:'10px'}}>
-        <button className="icon-btn mobile-menu-btn" onClick={toggleSidebar}>
-            <FaBars />
+      <div
+        className="navbar-left"
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: '10px'
+        }}
+      >
+        <button
+          className="icon-btn mobile-menu-btn"
+          onClick={toggleSidebar}
+        >
+          <FaBars />
         </button>
+
         <div>
-            <span className="breadcrumb">IMS &gt; {currentTitle}</span>
+          <span className="breadcrumb">
+            IMS &gt; {currentTitle}
+          </span>
         </div>
       </div>
 
       {/* Center Search */}
       <div className="navbar-center">
-        <div className="global-search">
-            <FaSearch />
-            <input placeholder="Search..." />
+        <div
+          className="global-search"
+          ref={searchRef}
+          style={{ position: 'relative' }}
+        >
+          <FaSearch />
+
+          <input
+            placeholder="Search..."
+            value={searchTerm}
+            onChange={handleSearchChange}
+            onKeyDown={handleSearchKeyDown}
+            onFocus={() => {
+              collectSearchPages();
+
+              if (searchTerm.trim()) {
+                setIsSearchOpen(true);
+              }
+            }}
+            autoComplete="off"
+            aria-label="Search pages"
+            role="combobox"
+            aria-expanded={isSearchOpen && !!searchValue}
+            aria-controls="navbar-search-results"
+            aria-autocomplete="list"
+            aria-activedescendant={
+              isSearchOpen && activeIndex >= 0
+                ? `search-page-${activeIndex}`
+                : undefined
+            }
+          />
+
+          {/* Search Results */}
+          {isSearchOpen && searchValue && (
+            <div
+              id="navbar-search-results"
+              role="listbox"
+              aria-label="Matching pages"
+              style={{
+                position: 'absolute',
+                top: 'calc(100% + 8px)',
+                left: 0,
+                right: 0,
+                minWidth: '220px',
+                backgroundColor: 'var(--card-bg, Canvas)',
+                color: 'var(--text-color, CanvasText)',
+                border: '1px solid var(--border-color, #ddd)',
+                borderRadius: '8px',
+                boxShadow: '0 4px 16px rgba(0,0,0,0.12)',
+                zIndex: 1000,
+                maxHeight: '300px',
+                overflowY: 'auto',
+                padding: '5px'
+              }}
+            >
+              {filteredPages.length > 0 ? (
+                filteredPages.map((page, index) => (
+                  <div
+                    key={page.path}
+                    id={`search-page-${index}`}
+                    role="option"
+                    aria-selected={activeIndex === index}
+                    onMouseEnter={() => setActiveIndex(index)}
+                    onMouseDown={e => e.preventDefault()}
+                    onClick={() =>
+                      handleSearchSelect(page.path)
+                    }
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '10px',
+                      padding: '11px 12px',
+                      borderRadius: '5px',
+                      cursor: 'pointer',
+                      fontSize: '14px',
+                      backgroundColor:
+                        activeIndex === index
+                          ? 'var(--hover-bg, rgba(128,128,128,0.12))'
+                          : 'transparent'
+                    }}
+                  >
+                    <FaSearch
+                      style={{
+                        fontSize: '12px',
+                        opacity: 0.6
+                      }}
+                    />
+
+                    <span>{page.name}</span>
+                  </div>
+                ))
+              ) : (
+                <div
+                  style={{
+                    padding: '12px',
+                    fontSize: '13px',
+                    textAlign: 'center',
+                    color: 'var(--text-muted-color, #888)'
+                  }}
+                >
+                  No pages found.
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
 
       {/* Right Actions */}
       <div className="navbar-right">
-        <button className="icon-btn" onClick={toggleTheme} title="Switch Theme">
+
+        <button
+          className="icon-btn"
+          onClick={toggleTheme}
+          title="Switch Theme"
+        >
           {theme === 'light' ? <FaMoon /> : <FaSun />}
         </button>
 
-        <button className="icon-btn has-notification" title="Notifications">
-            <FaBell />
+        <button
+          className="icon-btn has-notification"
+          title="Notifications"
+        >
+          <FaBell />
         </button>
 
         <div className="divider"></div>
 
         <div className="profile-menu" ref={dropdownRef}>
-          <div className="profile-trigger" onClick={() => setIsProfileOpen(!isProfileOpen)}>
-            {/* FIXED: Uses direct Cloudinary URL from the state */}
-            <img 
-              src={avatarUrl} 
-              alt="Profile" 
-              onError={(e) => {
-                // Fallback for broken links
-                (e.target as HTMLImageElement).src = `https://ui-avatars.com/api/?name=${user?.name || 'User'}&background=0D8ABC&color=fff`;
+
+          <div
+            className="profile-trigger"
+            onClick={() =>
+              setIsProfileOpen(prev => !prev)
+            }
+          >
+            <img
+              src={avatarUrl}
+              alt="Profile"
+              onError={e => {
+                if (e.currentTarget.src !== fallbackAvatar) {
+                  e.currentTarget.src = fallbackAvatar;
+                }
               }}
             />
           </div>
 
-          <div className={`dropdown-content ${isProfileOpen ? 'open' : ''}`}>
+          <div
+            className={`dropdown-content ${
+              isProfileOpen ? 'open' : ''
+            }`}
+          >
             <div className="dropdown-header">
-                <p>{user?.name || 'User'}</p>
-                <span>{user?.email}</span>
+              <p>{user?.name || 'User'}</p>
+              <span>{user?.email}</span>
             </div>
-            <div className="menu-item" onClick={() => { navigate('/profile'); setIsProfileOpen(false); }}>
+
+            <div
+              className="menu-item"
+              onClick={() => {
+                navigate('/profile');
+                setIsProfileOpen(false);
+              }}
+            >
               <FaUser /> My Profile
             </div>
-            <div className="menu-item logout" onClick={handleLogout}>
+
+            <div
+              className="menu-item logout"
+              onClick={handleLogout}
+            >
               <FaSignOutAlt /> Sign Out
             </div>
           </div>
@@ -144,7 +524,15 @@ const Navbar: React.FC<NavbarProps> = ({ theme, toggleTheme, isLoading, toggleSi
 
       {isLoading && (
         <div className="loader-container">
-            <LinearProgress sx={{ height: 2, backgroundColor: 'transparent', '& .MuiLinearProgress-bar': { backgroundColor: 'var(--primary-color)' } }} />
+          <LinearProgress
+            sx={{
+              height: 2,
+              backgroundColor: 'transparent',
+              '& .MuiLinearProgress-bar': {
+                backgroundColor: 'var(--primary-color)'
+              }
+            }}
+          />
         </div>
       )}
     </header>
