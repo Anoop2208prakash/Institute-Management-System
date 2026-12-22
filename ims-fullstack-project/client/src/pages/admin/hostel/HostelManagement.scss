@@ -11,6 +11,7 @@
     .glass-header {
         background: var(--card-bg-default);
         opacity: 0.95;
+        -webkit-backdrop-filter: blur(12px);
         backdrop-filter: blur(12px);
         padding: 2rem;
         border-radius: 24px;
@@ -320,6 +321,7 @@
         top: 0; left: 0;
         width: 100%; height: 100%;
         background: rgba(0, 0, 0, 0.5); // Slightly darker for better contrast in both themes
+        -webkit-backdrop-filter: blur(10px);
         backdrop-filter: blur(10px);
         display: flex;
         justify-content: center;
@@ -337,6 +339,182 @@
             animation: modalPop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
 
             &.resident-list-modal { max-width: 900px; }
+
+            /* --- MANAGE ROOMS MODAL --- */
+            &.manage-rooms-modal {
+                max-width: 650px;
+                max-height: 85vh;
+                display: flex;
+                flex-direction: column;
+                overflow: hidden;
+                box-sizing: border-box;
+
+                .modal-header {
+                    flex-shrink: 0;
+                    margin-bottom: 1.5rem;
+                    h3 {
+                        display: flex;
+                        align-items: center;
+                        gap: 0.75rem;
+                        svg { color: var(--primary-color); font-size: 1.4rem; flex-shrink: 0; }
+                    }
+                    button { flex-shrink: 0; }
+                }
+
+                .search-bar-container {
+                    position: relative;
+                    display: flex;
+                    align-items: center;
+                    margin-bottom: 1.5rem;
+                    flex-shrink: 0;
+
+                    .search-icon {
+                        position: absolute;
+                        left: 1.1rem;
+                        color: var(--text-muted-color);
+                        font-size: 1rem;
+                        pointer-events: none;
+                        transition: color 0.2s;
+                    }
+
+                    input {
+                        width: 100%;
+                        padding: 1.1rem 1.1rem 1.1rem 3rem;
+                        border-radius: 16px;
+                        border: 2px solid var(--border-light-color);
+                        background: var(--bg-secondary-color);
+                        color: var(--font-color);
+                        font-family: inherit;
+                        font-size: 0.95rem;
+                        font-weight: 600;
+                        box-sizing: border-box;
+                        transition: all 0.2s;
+                        &::placeholder { color: var(--text-muted-color); font-weight: 500; }
+                        &:focus {
+                            border-color: var(--primary-color);
+                            outline: none;
+                            background: var(--card-bg-default);
+                            box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1);
+                        }
+                    }
+                    &:focus-within .search-icon { color: var(--primary-color); }
+                }
+
+                .room-list-container {
+                    display: flex;
+                    flex-direction: column;
+                    gap: 1rem;
+                    max-height: 450px;
+                    min-height: 0;
+                    overflow-y: auto;
+                    overflow-x: hidden;
+                    padding: 0.25rem 0.5rem 0.25rem 0;
+                    scrollbar-width: thin;
+                    scrollbar-color: var(--border-light-color) transparent;
+                    &::-webkit-scrollbar { width: 6px; }
+                    &::-webkit-scrollbar-track { background: transparent; }
+                    &::-webkit-scrollbar-thumb {
+                        background: var(--border-light-color);
+                        border-radius: 10px;
+                        &:hover { background: var(--text-muted-color); }
+                    }
+
+                    .room-item-row {
+                        display: flex;
+                        justify-content: space-between;
+                        align-items: center;
+                        gap: 1rem;
+                        padding: 1.25rem;
+                        border-radius: 20px;
+                        background: var(--bg-secondary-color);
+                        border: 1px solid var(--border-light-color);
+                        flex-shrink: 0;
+                        transition: all 0.3s ease;
+                        &:hover {
+                            background: var(--card-bg-default);
+                            border-color: var(--primary-color);
+                            box-shadow: var(--box-shadow-1);
+                        }
+
+                        .info {
+                            display: flex;
+                            flex-direction: column;
+                            gap: 0.5rem;
+                            flex: 1;
+                            min-width: 0;
+                            strong { color: var(--heading-color); font-size: 1.05rem; font-weight: 800; overflow-wrap: anywhere; }
+                            span { color: var(--text-muted-color); font-size: 0.85rem; font-weight: 600; }
+                        }
+
+                        .delete-btn {
+                            width: 42px;
+                            height: 42px;
+                            display: flex;
+                            align-items: center;
+                            justify-content: center;
+                            flex-shrink: 0;
+                            background: var(--toast-danger-bg);
+                            color: var(--toast-danger-text);
+                            border: 1px solid transparent;
+                            border-radius: 12px;
+                            font-size: 0.95rem;
+                            cursor: pointer;
+                            transition: all 0.3s ease;
+                            &:hover:not(:disabled) {
+                                border-color: var(--toast-danger-text);
+                                transform: translateY(-2px);
+                                box-shadow: var(--box-shadow-1);
+                            }
+                            &:active:not(:disabled) { transform: scale(0.95); }
+                            &:disabled { opacity: 0.45; cursor: not-allowed; transform: none; box-shadow: none; }
+                            &:focus-visible { outline: 2px solid var(--toast-danger-text); outline-offset: 3px; }
+                        }
+                    }
+
+                    .empty-state {
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        min-height: 150px;
+                        padding: 2rem 1rem;
+                        background: var(--bg-secondary-color);
+                        border: 2px dashed var(--border-light-color);
+                        border-radius: 20px;
+                        color: var(--text-muted-color);
+                        font-size: 0.95rem;
+                        font-weight: 600;
+                        text-align: center;
+                    }
+                }
+
+                @media (max-width: 768px) {
+                    width: 95%;
+                    max-height: 85vh;
+                    .modal-header {
+                        margin-bottom: 1.25rem;
+                        h3 { font-size: 1.25rem; svg { font-size: 1.15rem; } }
+                    }
+                    .search-bar-container {
+                        margin-bottom: 1.25rem;
+                        input { padding: 0.9rem 0.9rem 0.9rem 2.75rem; font-size: 0.85rem; }
+                        .search-icon { left: 1rem; }
+                    }
+                    .room-list-container {
+                        max-height: 350px;
+                        gap: 0.75rem;
+                        .room-item-row {
+                            padding: 1rem;
+                            border-radius: 16px;
+                            .info {
+                                strong { font-size: 0.95rem; }
+                                span { font-size: 0.8rem; }
+                            }
+                            .delete-btn { width: 38px; height: 38px; border-radius: 10px; font-size: 0.85rem; }
+                        }
+                    }
+                }
+            }
+
 
             .modal-header {
                 display: flex;
