@@ -59,6 +59,8 @@ enum FeeStatus {
 
 enum OrderStatus {
   PENDING
+  APPROVED
+  DELIVERED
   COMPLETED
   CANCELLED
 }
