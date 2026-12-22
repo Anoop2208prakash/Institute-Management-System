@@ -1,8 +1,5 @@
-// server/src/controllers/orderController.ts
-
 import { Request, Response } from 'express';
 import { Prisma, OrderStatus } from '@prisma/client';
-
 import { prisma } from '../utils/prisma';
 import { AuthRequest } from '../middlewares/auth';
 
@@ -15,11 +12,6 @@ interface ProcessedItem {
     quantity: number;
     price: number;
     name: string;
-}
-
-interface CartItem {
-    itemId: string;
-    quantity: number;
 }
 
 // ======================================================
@@ -37,7 +29,7 @@ class ApiError extends Error {
 }
 
 // ======================================================
-// MONGODB OBJECT ID VALIDATION
+// OBJECT ID VALIDATION
 // ======================================================
 
 const isValidObjectId = (id: unknown): id is string => {
@@ -48,18 +40,25 @@ const isValidObjectId = (id: unknown): id is string => {
 };
 
 // ======================================================
-// PRISMA ERROR HANDLER
+// NORMALIZE LEGACY ORDER STATUS
+// ======================================================
+
+const normalizeOrderStatus = (status: string): string => {
+    return status === 'COMPLETED'
+        ? 'DELIVERED'
+        : status;
+};
+
+// ======================================================
+// CENTRALIZED ERROR HANDLER
 // ======================================================
 
 const handleControllerError = (
     res: Response,
     error: unknown,
-    fallbackMessage: string
+    operation: string
 ) => {
-
-    console.error(fallbackMessage, error);
-
-    // Custom API errors.
+    console.error(`[OrderController] ${operation}:`, error);
 
     if (error instanceof ApiError) {
         return res.status(error.statusCode).json({
@@ -67,23 +66,24 @@ const handleControllerError = (
         });
     }
 
-    // Known Prisma errors.
-
     if (
-        error instanceof
-        Prisma.PrismaClientKnownRequestError
+        error instanceof Prisma.PrismaClientKnownRequestError
     ) {
+        console.error('[Prisma Error]', {
+            code: error.code,
+            message: error.message,
+            meta: error.meta
+        });
 
         switch (error.code) {
-
             case 'P2025':
                 return res.status(404).json({
                     message: 'Requested record not found.'
                 });
 
             case 'P2023':
-                return res.status(400).json({
-                    message: 'Invalid MongoDB ObjectId.'
+                return res.status(500).json({
+                    message: 'Database contains inconsistent records.'
                 });
 
             case 'P2002':
@@ -94,37 +94,93 @@ const handleControllerError = (
             case 'P2034':
                 return res.status(409).json({
                     message:
-                        'Transaction conflict. Please refresh and try again.'
+                        'Transaction conflict. Please try again.'
+                });
+
+            case 'P2031':
+                return res.status(503).json({
+                    message:
+                        'Database transaction service unavailable.'
                 });
         }
     }
 
-    // Prisma validation errors.
-
     if (
-        error instanceof
-        Prisma.PrismaClientValidationError
+        error instanceof Prisma.PrismaClientInitializationError
     ) {
-        return res.status(500).json({
-            message:
-                'Database validation failed. Check your Prisma schema and generated client.',
+        console.error('[Prisma Initialization Error]', {
+            message: error.message,
+            errorCode: error.errorCode
+        });
 
-            ...(process.env.NODE_ENV === 'development'
-                ? { details: error.message }
-                : {})
+        return res.status(503).json({
+            message: 'Database connection unavailable.'
         });
     }
 
-    // Unexpected server errors.
+    if (
+        error instanceof Prisma.PrismaClientValidationError
+    ) {
+        console.error(
+            '[Prisma Validation Error]',
+            error.message
+        );
+
+        return res.status(500).json({
+            message: 'Database configuration error.'
+        });
+    }
 
     return res.status(500).json({
-        message: fallbackMessage,
+        message: operation,
 
         ...(process.env.NODE_ENV === 'development' &&
         error instanceof Error
             ? { details: error.message }
             : {})
     });
+};
+
+// ======================================================
+// HELPER: FETCH INVENTORY DETAILS
+// ======================================================
+
+const getInventoryMap = async (itemIds: string[]) => {
+    const validIds = [
+        ...new Set(itemIds.filter(isValidObjectId))
+    ];
+
+    if (validIds.length === 0) {
+        return new Map<
+            string,
+            { name: string; category: string }
+        >();
+    }
+
+    const inventoryItems =
+        await prisma.inventoryItem.findMany({
+            where: {
+                id: {
+                    in: validIds
+                }
+            },
+
+            select: {
+                id: true,
+                name: true,
+                category: true
+            }
+        });
+
+    return new Map(
+        inventoryItems.map(item => [
+            item.id,
+            {
+                name: item.name,
+                category: item.category
+            }
+        ])
+    );
 };
 
 // ======================================================
@@ -135,15 +191,33 @@ export const getOrders = async (
     _req: Request,
     res: Response
 ) => {
-
     try {
+        console.log('[Orders] Fetching all orders');
+
+        console.log(
+            '[Orders] Available Prisma statuses:',
+            Object.values(OrderStatus)
+        );
+
+        // Fetch orders without directly including
+        // the required inventory item relationship.
+        // This prevents missing inventory references
+        // from breaking the entire order list.
 
         const orders = await prisma.order.findMany({
+            select: {
+                id: true,
+                orderBy: true,
+                status: true,
+                date: true,
+                total: true,
 
-            include: {
                 items: {
-                    include: {
-                        item: true
+                    select: {
+                        id: true,
+                        itemId: true,
+                        quantity: true,
+                        price: true
                     }
                 }
             },
@@ -151,123 +225,167 @@ export const getOrders = async (
             orderBy: {
                 date: 'desc'
             }
-
         });
 
-        // Return empty array if no orders exist.
+        console.log(
+            '[Orders] Total orders found:',
+            orders.length
+        );
 
         if (orders.length === 0) {
             return res.status(200).json([]);
         }
 
-        // Get unique user IDs.
+        // ----------------------------------------------
+        // COLLECT USER IDS
+        // ----------------------------------------------
 
         const userIds = [
             ...new Set(
-                orders.map(order => order.orderBy)
+                orders
+                    .map(order => order.orderBy)
+                    .filter(isValidObjectId)
             )
         ];
 
-        // Fetch associated user profiles.
+        // ----------------------------------------------
+        // COLLECT INVENTORY ITEM IDS
+        // ----------------------------------------------
 
-        const users = await prisma.user.findMany({
+        const itemIds = [
+            ...new Set(
+                orders.flatMap(order =>
+                    order.items.map(item => item.itemId)
+                )
+            )
+        ];
 
-            where: {
-                id: {
-                    in: userIds
+        // ----------------------------------------------
+        // FETCH USERS AND INVENTORY IN PARALLEL
+        // ----------------------------------------------
+
+        const [users, inventoryMap] = await Promise.all([
+            prisma.user.findMany({
+                where: {
+                    id: {
+                        in: userIds
+                    }
+                },
+
+                select: {
+                    id: true,
+                    avatar: true,
+
+                    studentProfile: {
+                        select: {
+                            fullName: true
+                        }
+                    },
+
+                    teacherProfile: {
+                        select: {
+                            fullName: true
+                        }
+                    },
+
+                    adminProfile: {
+                        select: {
+                            fullName: true
+                        }
+                    }
                 }
-            },
+            }),
 
-            include: {
-                studentProfile: true,
-                teacherProfile: true,
-                adminProfile: true
-            }
+            getInventoryMap(itemIds)
+        ]);
 
-        });
-
-        // Map user information.
+        // ----------------------------------------------
+        // MAP USER DETAILS
+        // ----------------------------------------------
 
         const userMap = new Map(
-
             users.map(user => [
-
                 user.id,
-
                 {
                     name:
                         user.studentProfile?.fullName ||
                         user.teacherProfile?.fullName ||
                         user.adminProfile?.fullName ||
-                        'Unknown',
+                        'Unknown User',
 
                     avatar: user.avatar || null
                 }
-
             ])
-
         );
 
-        // Format orders for the admin frontend.
+        // ----------------------------------------------
+        // FORMAT ORDERS
+        // ----------------------------------------------
 
-        const formatted = orders.map(order => {
+        const formattedOrders = orders.map(order => {
+            const userInfo = userMap.get(order.orderBy);
 
-            const userInfo = userMap.get(
-                order.orderBy
-            );
+            const formattedItems = order.items.map(item => {
+                const inventoryItem = inventoryMap.get(
+                    item.itemId
+                );
+
+                return {
+                    name:
+                        inventoryItem?.name ||
+                        'Deleted Inventory Item',
+
+                    category:
+                        inventoryItem?.category ||
+                        'Unknown',
+
+                    qty: item.quantity,
+
+                    price: item.price
+                };
+            });
 
             return {
-
                 id: order.id,
 
                 orderedBy:
                     userInfo?.name || 'Unknown User',
 
-                // Preserve Cloudinary avatar URL.
-
                 avatar:
                     userInfo?.avatar || null,
 
-                status: order.status,
+                status: normalizeOrderStatus(
+                    order.status
+                ),
 
                 date: order.date,
 
                 totalPrice: order.total,
 
-                itemSummary: order.items
+                itemSummary: formattedItems
                     .map(item =>
-                        `${item.item.name} (x${item.quantity})`
+                        `${item.name} (x${item.qty})`
                     )
                     .join(', '),
 
-                itemCount: order.items.length,
+                itemCount: formattedItems.length,
 
-                items: order.items.map(item => ({
-
-                    name: item.item.name,
-
-                    category: item.item.category,
-
-                    qty: item.quantity,
-
-                    price: item.price
-
-                }))
-
+                items: formattedItems
             };
-
         });
 
-        return res.status(200).json(formatted);
+        console.log(
+            '[Orders] Successfully fetched all orders'
+        );
+
+        return res.status(200).json(formattedOrders);
 
     } catch (error) {
-
         return handleControllerError(
             res,
             error,
             'Failed to fetch orders.'
         );
-
     }
 };
 
@@ -279,12 +397,8 @@ export const getMyOrders = async (
     req: AuthRequest,
     res: Response
 ) => {
-
     try {
-
         const userId = req.user?.id;
-
-        // Validate authentication.
 
         if (!userId) {
             return res.status(401).json({
@@ -292,26 +406,32 @@ export const getMyOrders = async (
             });
         }
 
-        // Validate MongoDB ObjectId.
-
         if (!isValidObjectId(userId)) {
             return res.status(400).json({
                 message: 'Invalid user ID.'
             });
         }
 
-        // Fetch authenticated user's orders.
+        // ----------------------------------------------
+        // FETCH USER ORDERS
+        // ----------------------------------------------
 
         const orders = await prisma.order.findMany({
-
             where: {
                 orderBy: userId
             },
 
-            include: {
+            select: {
+                id: true,
+                status: true,
+                date: true,
+                total: true,
+
                 items: {
-                    include: {
-                        item: true
+                    select: {
+                        itemId: true,
+                        quantity: true,
+                        price: true
                     }
                 }
             },
@@ -319,53 +439,80 @@ export const getMyOrders = async (
             orderBy: {
                 date: 'desc'
             }
-
         });
 
-        // Format response.
+        if (orders.length === 0) {
+            return res.status(200).json([]);
+        }
 
-        const formatted = orders.map(order => ({
+        // ----------------------------------------------
+        // FETCH INVENTORY DETAILS SEPARATELY
+        // ----------------------------------------------
 
-            id: order.id,
+        const itemIds = orders.flatMap(order =>
+            order.items.map(item => item.itemId)
+        );
 
-            status: order.status,
+        const inventoryMap = await getInventoryMap(
+            itemIds
+        );
 
-            date: order.date,
+        // ----------------------------------------------
+        // FORMAT USER ORDERS
+        // ----------------------------------------------
 
-            totalPrice: order.total,
+        const formattedOrders = orders.map(order => {
+            const formattedItems = order.items.map(item => {
+                const inventoryItem = inventoryMap.get(
+                    item.itemId
+                );
 
-            itemSummary: order.items
-                .map(item =>
-                    `${item.item.name} (x${item.quantity})`
-                )
-                .join(', '),
+                return {
+                    name:
+                        inventoryItem?.name ||
+                        'Deleted Inventory Item',
 
-            itemCount: order.items.length,
+                    category:
+                        inventoryItem?.category ||
+                        'Unknown',
 
-            items: order.items.map(item => ({
+                    qty: item.quantity,
 
-                name: item.item.name,
+                    price: item.price
+                };
+            });
 
-                category: item.item.category,
+            return {
+                id: order.id,
 
-                qty: item.quantity,
+                status: normalizeOrderStatus(
+                    order.status
+                ),
 
-                price: item.price
+                date: order.date,
 
-            }))
+                totalPrice: order.total,
 
-        }));
+                itemSummary: formattedItems
+                    .map(item =>
+                        `${item.name} (x${item.qty})`
+                    )
+                    .join(', '),
 
-        return res.status(200).json(formatted);
+                itemCount: formattedItems.length,
+
+                items: formattedItems
+            };
+        });
+
+        return res.status(200).json(formattedOrders);
 
     } catch (error) {
-
         return handleControllerError(
             res,
             error,
             'Failed to fetch my orders.'
         );
-
     }
 };
 
@@ -377,311 +524,217 @@ export const updateOrderStatus = async (
     req: Request,
     res: Response
 ) => {
-
     try {
-
         const { id } = req.params;
+        const requestedStatus = req.body?.status;
 
-        const requestedStatus: unknown =
-            req.body?.status;
-
-        // --------------------------------------------------
+        // ----------------------------------------------
         // VALIDATE ORDER ID
-        // --------------------------------------------------
+        // ----------------------------------------------
 
         if (!isValidObjectId(id)) {
-
             return res.status(400).json({
                 message: 'Invalid order ID.'
             });
-
         }
 
-        // --------------------------------------------------
+        // ----------------------------------------------
         // VALIDATE REQUESTED STATUS
-        // --------------------------------------------------
+        // ----------------------------------------------
 
         if (
             typeof requestedStatus !== 'string' ||
             !requestedStatus.trim()
         ) {
-
             return res.status(400).json({
                 message: 'Order status is required.'
             });
-
         }
 
         const status = requestedStatus
             .trim()
             .toUpperCase();
 
-        // --------------------------------------------------
-        // CHECK GENERATED PRISMA ENUM
-        // --------------------------------------------------
-
-        const allowedStatuses = Object.values(
-            OrderStatus
-        );
-
-        console.log('Order Status Update:', {
-
-            orderId: id,
-
-            requestedStatus: status,
-
-            allowedStatuses
-
-        });
-
-        // FIX: Ensure generated Prisma Client supports
-        // the frontend order workflow.
-
-        const requiredStatuses = [
-            'PENDING',
-            'APPROVED',
-            'DELIVERED'
-        ];
-
-        const missingStatuses = requiredStatuses.filter(
-            requiredStatus =>
-                !allowedStatuses.some(
-                    value => String(value) === requiredStatus
-                )
-        );
-
-        if (missingStatuses.length > 0) {
-
-            console.error(
-                'Prisma OrderStatus configuration error:',
-                {
-                    allowedStatuses,
-                    missingStatuses
-                }
-            );
-
-            return res.status(500).json({
-
-                message:
-                    'Prisma OrderStatus configuration is outdated. Update schema.prisma and regenerate Prisma Client.',
-
-                allowedStatuses,
-
-                missingStatuses
-
-            });
-
-        }
-
-        // --------------------------------------------------
-        // VALIDATE SUPPORTED STATUS
-        // --------------------------------------------------
-
         if (
             status !== 'APPROVED' &&
             status !== 'DELIVERED'
         ) {
-
             return res.status(400).json({
-
                 message: `Invalid order status: ${status}`,
 
                 allowedStatuses: [
                     'APPROVED',
                     'DELIVERED'
                 ]
-
             });
-
         }
 
-        // Find matching generated Prisma enum value.
+        // ----------------------------------------------
+        // VALIDATE GENERATED PRISMA ENUM
+        // ----------------------------------------------
+
+        const allowedStatuses = Object.values(
+            OrderStatus
+        );
+
+        console.log('[Orders] Updating order:', {
+            orderId: id,
+            requestedStatus: status,
+            allowedStatuses
+        });
 
         const newStatus = allowedStatuses.find(
             value => String(value) === status
         );
 
         if (!newStatus) {
+            console.error(
+                '[Orders] Outdated Prisma Client:',
+                allowedStatuses
+            );
 
-            return res.status(400).json({
-
-                message: `Unsupported order status: ${status}`,
+            return res.status(500).json({
+                message:
+                    'Order status configuration is outdated. Regenerate Prisma Client.',
 
                 allowedStatuses
-
             });
-
         }
 
-        // --------------------------------------------------
-        // TRANSACTIONAL ORDER STATUS UPDATE
-        // --------------------------------------------------
+        // ----------------------------------------------
+        // UPDATE ORDER TRANSACTION
+        // ----------------------------------------------
 
         const updatedOrder = await prisma.$transaction(
             async tx => {
-
-                // Find existing order.
-
                 const existingOrder =
                     await tx.order.findUnique({
-
                         where: {
                             id
                         }
-
                     });
 
                 if (!existingOrder) {
-
                     throw new ApiError(
                         404,
                         'Order not found.'
                     );
-
                 }
 
-                // Prevent duplicate status updates.
-
-                if (existingOrder.status === newStatus) {
-                    return existingOrder;
-                }
-
-                // ------------------------------------------
-                // VALIDATE STATUS TRANSITION
-                // ------------------------------------------
-
-                const currentStatus = String(
+                const currentStatus = normalizeOrderStatus(
                     existingOrder.status
                 );
 
-                const isValidTransition =
+                // Prevent duplicate updates.
 
+                if (currentStatus === status) {
+                    return existingOrder;
+                }
+
+                // --------------------------------------
+                // VALIDATE ORDER WORKFLOW
+                // --------------------------------------
+
+                const isValidTransition =
                     (
                         currentStatus === 'PENDING' &&
                         status === 'APPROVED'
                     ) ||
-
                     (
                         currentStatus === 'APPROVED' &&
                         status === 'DELIVERED'
                     );
 
                 if (!isValidTransition) {
-
                     throw new ApiError(
-
                         409,
 
                         `Cannot change order status from ${currentStatus} to ${status}.`
-
                     );
-
                 }
 
-                // ------------------------------------------
+                // --------------------------------------
                 // UPDATE ORDER STATUS
-                // ------------------------------------------
+                // --------------------------------------
 
                 const updateResult =
                     await tx.order.updateMany({
-
                         where: {
-
                             id,
-
                             status: existingOrder.status
-
                         },
 
                         data: {
-
                             status: newStatus
-
                         }
-
                     });
 
                 if (updateResult.count !== 1) {
-
                     throw new ApiError(
-
                         409,
-
-                        'Order status has changed. Please refresh and try again.'
-
+                        'Order status changed. Please refresh and try again.'
                     );
-
                 }
 
-                // ------------------------------------------
-                // SYNCHRONIZE ASSOCIATED FEE RECORD
-                // ------------------------------------------
-
-                // Preserve existing business rule:
-                // mark pending fee records as paid on delivery.
+                // --------------------------------------
+                // SYNCHRONIZE STUDENT FEE RECORD
+                // --------------------------------------
 
                 if (status === 'DELIVERED') {
+                    const feeRecords =
+                        await tx.feeRecord.findMany({
+                            where: {
+                                orderId: id,
+                                status: 'PENDING'
+                            }
+                        });
 
-                    await tx.feeRecord.updateMany({
+                    for (const fee of feeRecords) {
+                        await tx.feeRecord.updateMany({
+                            where: {
+                                id: fee.id,
+                                status: 'PENDING'
+                            },
 
-                        where: {
-
-                            orderId: id,
-
-                            status: 'PENDING'
-
-                        },
-
-                        data: {
-
-                            status: 'PAID',
-
-                            paidDate: new Date()
-
-                        }
-
-                    });
-
+                            data: {
+                                status: 'PAID',
+                                paidAmount: fee.amount,
+                                paidDate: new Date()
+                            }
+                        });
+                    }
                 }
 
-                // Return updated order.
-
-                const updated =
-                    await tx.order.findUniqueOrThrow({
-
-                        where: {
-                            id
-                        }
-
-                    });
-
-                return updated;
-
+                return tx.order.findUniqueOrThrow({
+                    where: {
+                        id
+                    }
+                });
             }
         );
 
-        // --------------------------------------------------
-        // SUCCESS RESPONSE
-        // --------------------------------------------------
+        console.log(
+            '[Orders] Order updated successfully:',
+            {
+                id: updatedOrder.id,
+                status: updatedOrder.status
+            }
+        );
 
-        console.log('Order Updated Successfully:', {
+        return res.status(200).json({
+            ...updatedOrder,
 
-            orderId: updatedOrder.id,
-
-            status: updatedOrder.status
-
+            status: normalizeOrderStatus(
+                updatedOrder.status
+            )
         });
 
-        return res.status(200).json(updatedOrder);
-
     } catch (error) {
-
         return handleControllerError(
             res,
             error,
             'Failed to update order.'
         );
-
     }
 };
 
@@ -693,83 +746,64 @@ export const createOrder = async (
     req: AuthRequest,
     res: Response
 ) => {
-
     try {
-
         const authenticatedUserId = req.user?.id;
-
         const { userId, cart } = req.body;
 
-        // --------------------------------------------------
+        // ----------------------------------------------
         // VALIDATE AUTHENTICATION
-        // --------------------------------------------------
+        // ----------------------------------------------
 
         if (!authenticatedUserId) {
-
             return res.status(401).json({
                 message: 'Unauthorized.'
             });
-
         }
 
-        // Prevent users from placing orders for
-        // another user's account.
+        if (!isValidObjectId(authenticatedUserId)) {
+            return res.status(400).json({
+                message: 'Invalid user ID.'
+            });
+        }
+
+        // Prevent unauthorized order creation.
 
         if (
             userId !== undefined &&
             userId !== authenticatedUserId
         ) {
-
             return res.status(403).json({
                 message:
                     'You cannot place an order for another user.'
             });
-
         }
 
         const orderUserId = authenticatedUserId;
 
-        // --------------------------------------------------
-        // VALIDATE USER ID
-        // --------------------------------------------------
-
-        if (!isValidObjectId(orderUserId)) {
-
-            return res.status(400).json({
-                message: 'Invalid user ID.'
-            });
-
-        }
-
-        // --------------------------------------------------
+        // ----------------------------------------------
         // VALIDATE CART
-        // --------------------------------------------------
+        // ----------------------------------------------
 
         if (!Array.isArray(cart) || cart.length === 0) {
-
             return res.status(400).json({
                 message: 'Cart is empty.'
             });
-
         }
 
-        // --------------------------------------------------
+        // ----------------------------------------------
         // MERGE DUPLICATE CART ITEMS
-        // --------------------------------------------------
+        // ----------------------------------------------
 
         const cartMap = new Map<string, number>();
 
         for (const cartItem of cart) {
-
             if (
                 !cartItem ||
                 !isValidObjectId(cartItem.itemId)
             ) {
-
                 return res.status(400).json({
                     message: 'Invalid inventory item ID.'
                 });
-
             }
 
             const quantity = Number(
@@ -780,56 +814,38 @@ export const createOrder = async (
                 !Number.isSafeInteger(quantity) ||
                 quantity <= 0
             ) {
-
                 return res.status(400).json({
                     message:
-                        'Item quantity must be a positive integer.'
+                        'Quantity must be a positive integer.'
                 });
-
             }
 
             const totalQuantity =
-
                 (cartMap.get(cartItem.itemId) || 0) +
-
                 quantity;
 
-            if (!Number.isSafeInteger(totalQuantity)) {
-
+            if (
+                !Number.isSafeInteger(totalQuantity) ||
+                totalQuantity > 2147483647
+            ) {
                 return res.status(400).json({
                     message: 'Invalid total item quantity.'
                 });
-
             }
 
             cartMap.set(
                 cartItem.itemId,
                 totalQuantity
             );
-
         }
 
-        const normalizedCart: CartItem[] = Array.from(
-            cartMap.entries()
-        ).map(([itemId, quantity]) => ({
-
-            itemId,
-
-            quantity
-
-        }));
-
-        // --------------------------------------------------
+        // ----------------------------------------------
         // CREATE ORDER TRANSACTION
-        // --------------------------------------------------
+        // ----------------------------------------------
 
         const createdOrder = await prisma.$transaction(
             async tx => {
-
-                // Verify authenticated user exists.
-
                 const user = await tx.user.findUnique({
-
                     where: {
                         id: orderUserId
                     },
@@ -837,97 +853,86 @@ export const createOrder = async (
                     select: {
                         id: true
                     }
-
                 });
 
                 if (!user) {
-
                     throw new ApiError(
                         404,
                         'User not found.'
                     );
-
                 }
 
                 let orderTotal = 0;
 
                 const orderItemsData: ProcessedItem[] = [];
 
-                // ------------------------------------------
-                // VALIDATE INVENTORY STOCK
-                // ------------------------------------------
+                // --------------------------------------
+                // VALIDATE INVENTORY ITEMS
+                // --------------------------------------
 
-                for (const cartItem of normalizedCart) {
-
+                for (const [itemId, quantity] of cartMap) {
                     const inventoryItem =
                         await tx.inventoryItem.findUnique({
-
                             where: {
-                                id: cartItem.itemId
+                                id: itemId
                             }
-
                         });
 
                     if (!inventoryItem) {
-
                         throw new ApiError(
                             404,
                             'Inventory item not found.'
                         );
-
                     }
 
                     if (
-                        inventoryItem.quantity <
-                        cartItem.quantity
+                        inventoryItem.quantity < quantity
                     ) {
-
                         throw new ApiError(
-
                             400,
 
                             `Insufficient stock for item: ${inventoryItem.name}`
-
                         );
-
                     }
 
-                    // Calculate price using database values.
+                    if (
+                        !Number.isFinite(inventoryItem.price) ||
+                        inventoryItem.price < 0
+                    ) {
+                        throw new ApiError(
+                            500,
+                            'Invalid inventory price.'
+                        );
+                    }
 
                     orderTotal +=
-
-                        inventoryItem.price *
-
-                        cartItem.quantity;
+                        inventoryItem.price * quantity;
 
                     orderItemsData.push({
-
-                        itemId: cartItem.itemId,
-
-                        quantity: cartItem.quantity,
-
+                        itemId,
+                        quantity,
                         price: inventoryItem.price,
-
                         name: inventoryItem.name
-
                     });
-
                 }
 
-                // Round order total.
+                if (!Number.isFinite(orderTotal)) {
+                    throw new ApiError(
+                        400,
+                        'Invalid order total.'
+                    );
+                }
 
                 orderTotal = Number(
                     orderTotal.toFixed(2)
                 );
 
-                // ------------------------------------------
-                // CREATE ORDER RECORD
-                // ------------------------------------------
+                // --------------------------------------
+                // CREATE ORDER
+                // --------------------------------------
 
                 const newOrder = await tx.order.create({
-
                     data: {
-
                         orderBy: orderUserId,
 
                         status: OrderStatus.PENDING,
@@ -935,111 +940,79 @@ export const createOrder = async (
                         total: orderTotal,
 
                         items: {
-
                             create: orderItemsData.map(
                                 item => ({
-
                                     itemId: item.itemId,
-
                                     quantity: item.quantity,
-
                                     price: item.price
-
                                 })
                             )
-
                         }
-
                     }
-
                 });
 
-                // ------------------------------------------
-                // UPDATE INVENTORY STOCK
-                // ------------------------------------------
+                // --------------------------------------
+                // DEDUCT INVENTORY STOCK
+                // --------------------------------------
 
                 for (const item of orderItemsData) {
-
                     const stockUpdate =
                         await tx.inventoryItem.updateMany({
-
                             where: {
-
                                 id: item.itemId,
 
                                 quantity: {
-
                                     gte: item.quantity
-
                                 }
-
                             },
 
                             data: {
-
                                 quantity: {
-
                                     decrement: item.quantity
-
                                 }
-
                             }
-
                         });
 
-                    // Prevent negative inventory quantity.
-
                     if (stockUpdate.count !== 1) {
-
                         throw new ApiError(
-
                             409,
 
                             `Insufficient stock for item: ${item.name}`
-
                         );
-
                     }
-
                 }
 
-                // ------------------------------------------
-                // GENERATE STUDENT FEE RECORD
-                // ------------------------------------------
+                // --------------------------------------
+                // FIND STUDENT PROFILE
+                // --------------------------------------
 
                 const student =
                     await tx.student.findUnique({
-
                         where: {
                             userId: orderUserId
                         }
-
                     });
 
+                // --------------------------------------
+                // CREATE ASSOCIATED FEE RECORD
+                // --------------------------------------
+
                 if (student) {
-
                     let title =
-
                         `Store Purchase: ${orderItemsData.length} Items`;
 
                     if (orderItemsData.length <= 2) {
-
                         title =
-
                             'Purchase: ' +
-
                             orderItemsData
                                 .map(item =>
                                     `${item.name} (x${item.quantity})`
                                 )
                                 .join(', ');
-
                     }
 
                     await tx.feeRecord.create({
-
                         data: {
-
                             studentId: student.id,
 
                             orderId: newOrder.id,
@@ -1048,42 +1021,37 @@ export const createOrder = async (
 
                             amount: orderTotal,
 
+                            paidAmount: 0,
+
                             dueDate: new Date(),
 
                             status: 'PENDING'
-
                         }
-
                     });
-
                 }
 
                 return newOrder;
-
             }
         );
 
-        // --------------------------------------------------
-        // SUCCESS RESPONSE
-        // --------------------------------------------------
+        console.log(
+            '[Orders] Order created successfully:',
+            createdOrder.id
+        );
 
         return res.status(201).json({
-
             message: 'Order placed successfully.',
 
             orderId: createdOrder.id,
 
             status: createdOrder.status
-
         });
 
     } catch (error) {
-
         return handleControllerError(
             res,
             error,
             'Failed to place order.'
         );
-
     }
 };

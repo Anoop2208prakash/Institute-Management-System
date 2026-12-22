@@ -1,7 +1,7 @@
 // server/prisma/schema.prisma
 
 generator client {
-  provider = "prisma-client-js"
+  provider      = "prisma-client-js"
   binaryTargets = ["native", "rhel-openssl-3.0.x"]
 }
 
@@ -82,19 +82,19 @@ model Role {
 }
 
 model User {
-  id              String         @id @default(auto()) @map("_id") @db.ObjectId
-  email           String         @unique
-  password        String
-  avatar          String?        // Stores full Cloudinary URL
-  roleId          String         @db.ObjectId
-  role            Role           @relation(fields: [roleId], references: [id])
-  isActive        Boolean        @default(true)
-  createdAt       DateTime       @default(now())
-  updatedAt       DateTime       @updatedAt
-  studentProfile  Student?
-  teacherProfile  Teacher?
-  adminProfile    Admin?
-  announcements   Announcement[]
+  id             String         @id @default(auto()) @map("_id") @db.ObjectId
+  email          String         @unique
+  password       String
+  avatar         String? // Stores full Cloudinary URL
+  roleId         String         @db.ObjectId
+  role           Role           @relation(fields: [roleId], references: [id])
+  isActive       Boolean        @default(true)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  studentProfile Student?
+  teacherProfile Teacher?
+  adminProfile   Admin?
+  announcements  Announcement[]
 
   @@map("users")
 }
@@ -104,13 +104,13 @@ model User {
 // --------------------------------------
 
 model Admin {
-  id          String     @id @default(auto()) @map("_id") @db.ObjectId
-  userId      String     @unique @db.ObjectId
-  fullName    String
-  phone       String?
-  bloodGroup  String?
-  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
-  gatePasses  GatePass[]
+  id         String     @id @default(auto()) @map("_id") @db.ObjectId
+  userId     String     @unique @db.ObjectId
+  fullName   String
+  phone      String?
+  bloodGroup String?
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  gatePasses GatePass[]
 
   @@map("admins")
 }
@@ -218,7 +218,7 @@ model Semester {
 model Exam {
   id         String   @id @default(auto()) @map("_id") @db.ObjectId
   name       String
-  date       DateTime 
+  date       DateTime
   semesterId String   @db.ObjectId
   semester   Semester @relation(fields: [semesterId], references: [id])
   classId    String   @db.ObjectId
@@ -267,18 +267,18 @@ model Result {
 }
 
 model FeeRecord {
-  id          String    @id @default(auto()) @map("_id") @db.ObjectId
-  studentId   String    @db.ObjectId
-  student     Student   @relation(fields: [studentId], references: [id], onDelete: Cascade)
-  title       String
-  amount      Float
-  paidAmount  Float     @default(0)
-  dueDate     DateTime?
-  paidDate    DateTime?
-  status      FeeStatus @default(PENDING)
-  orderId     String?   @db.ObjectId
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  id         String    @id @default(auto()) @map("_id") @db.ObjectId
+  studentId  String    @db.ObjectId
+  student    Student   @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  title      String
+  amount     Float
+  paidAmount Float     @default(0)
+  dueDate    DateTime?
+  paidDate   DateTime?
+  status     FeeStatus @default(PENDING)
+  orderId    String?   @db.ObjectId
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
 
   @@map("fee_records")
 }
@@ -365,7 +365,7 @@ model Loan {
 model Hostel {
   id        String   @id @default(auto()) @map("_id") @db.ObjectId
   name      String   @unique
-  type      String   // e.g., "BOYS", "GIRLS"
+  type      String // e.g., "BOYS", "GIRLS"
   capacity  Int
   rooms     Room[]
   createdAt DateTime @default(now())
@@ -375,14 +375,14 @@ model Hostel {
 }
 
 model Room {
-  id           String            @id @default(auto()) @map("_id") @db.ObjectId
-  roomNumber   String
-  floor        Int?
-  capacity     Int               @default(1)
-  isAC         Boolean           @default(false) 
-  hostelId     String            @db.ObjectId
-  hostel       Hostel            @relation(fields: [hostelId], references: [id], onDelete: Cascade)
-  allocations  HostelAdmission[]
+  id          String            @id @default(auto()) @map("_id") @db.ObjectId
+  roomNumber  String
+  floor       Int?
+  capacity    Int               @default(1)
+  isAC        Boolean           @default(false)
+  hostelId    String            @db.ObjectId
+  hostel      Hostel            @relation(fields: [hostelId], references: [id], onDelete: Cascade)
+  allocations HostelAdmission[]
 
   @@map("rooms")
 }
@@ -393,7 +393,7 @@ model HostelAdmission {
   student       Student      @relation(fields: [studentId], references: [id], onDelete: Cascade)
   roomId        String       @db.ObjectId
   room          Room         @relation(fields: [roomId], references: [id], onDelete: Cascade)
-  status        HostelStatus @default(OCCUPIED) 
+  status        HostelStatus @default(OCCUPIED)
   admissionDate DateTime     @default(now())
   checkoutDate  DateTime?
 
@@ -406,8 +406,8 @@ model GatePass {
   student   Student        @relation(fields: [studentId], references: [id], onDelete: Cascade)
   reason    String
   date      DateTime
-  outTime   String         
-  inTime    String         
+  outTime   String
+  inTime    String
   status    GatePassStatus @default(PENDING)
   adminId   String?        @db.ObjectId
   admin     Admin?         @relation(fields: [adminId], references: [id])
@@ -422,13 +422,13 @@ model GatePass {
 // --------------------------------------
 
 model Announcement {
-  id        String   @id @default(auto()) @map("_id") @db.ObjectId
-  title     String
-  content   String
-  target    String
-  date      DateTime @default(now())
-  authorId  String   @db.ObjectId
-  author    User     @relation(fields: [authorId], references: [id])
+  id       String   @id @default(auto()) @map("_id") @db.ObjectId
+  title    String
+  content  String
+  target   String
+  date     DateTime @default(now())
+  authorId String   @db.ObjectId
+  author   User     @relation(fields: [authorId], references: [id])
 
   @@map("announcements")
 }
@@ -436,7 +436,7 @@ model Announcement {
 model Complaint {
   id          String          @id @default(auto()) @map("_id") @db.ObjectId
   subject     String
-  category    String          
+  category    String
   description String
   status      ComplaintStatus @default(PENDING)
   createdAt   DateTime        @default(now())
