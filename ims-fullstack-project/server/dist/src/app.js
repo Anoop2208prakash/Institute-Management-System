@@ -36,6 +36,7 @@ dotenv_1.default.config();
 const app = (0, express_1.default)();
 // --- MIDDLEWARES ---
 app.use(express_1.default.json());
+app.use(express_1.default.urlencoded({ extended: true }));
 const allowedOrigins = [
     'http://localhost:5173',
     'https://institute-management-system-beta.vercel.app',
@@ -45,7 +46,6 @@ const allowedOrigins = [
 ];
 app.use((0, cors_1.default)({
     origin: (origin, callback) => {
-        // Allow same-origin, server-to-server, mobile, or curl/Postman calls without an Origin header
         if (!origin)
             return callback(null, true);
         const normalizedOrigin = origin.replace(/\/$/, '');
@@ -86,7 +86,21 @@ app.use('/api/hostel', hostelRoutes_1.default);
 app.use('/api/communication', communicationRoutes_1.default);
 app.use('/api/logs', logRoutes_1.default);
 // Health Check
-app.get('/api/health', (req, res) => {
+app.get('/api/health', (_req, res) => {
     res.status(200).json({ status: 'success', message: 'Backend is active' });
 });
+// // JSON 404 for unmatched /api routes
+// app.use('/api', (req: Request, res: Response) => {
+//   res.status(404).json({
+//     message: `Route not found: ${req.method} ${req.originalUrl}`,
+//   });
+// });
+// // Global JSON Error Handler (prevents HTML error responses)
+// app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
+//   console.error('Unhandled Server Error:', err);
+//   const status = err?.status || err?.statusCode || 500;
+//   res.status(status).json({
+//     message: err?.message || 'Internal Server Error',
+//   });
+// });
 exports.default = app;
