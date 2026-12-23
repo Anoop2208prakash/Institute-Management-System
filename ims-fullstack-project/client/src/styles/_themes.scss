@@ -192,168 +192,239 @@
 }
 
 /* =========================================
-   DARK THEME (Activated via data-theme="dark")
+   DARK THEME - MODERN SOFT SLATE
    ========================================= */
 [data-theme="dark"] {
-    --bg-color: #0d1117;
-    --dropdown-content-bg: #121212;
-    --dropdown-content-border: #1D1D1D;
-    --bg-secondary-color: #010409;
-    --primary-color: #0969da;
-    --secondary-color: #59636e;
-    --font-color: #f0f6fc;
-    --font-color-danger: #cf222e;
-    --font-color-success: #1a7f37;
-    --heading-color: #818cab;
-    --border-light-color: #3d444d;
-    --border-heading-color: rgba(61, 68, 77, 0.70);
-    --border-dark-color: #ababab;
-    --btn-border-light-color: #6c757d;
-    --active-text-color: #0969da;
-    --left-nav-item-bg: #42425d;
-    --text-color-h: #f0f6fc;
-    --link-color-blue: #0969da;
-    --notification-badge-color: #d4434c;
+    color-scheme: dark;
+
+    // ------------------------------------
+    // GLOBAL BACKGROUNDS & TEXT
+    // ------------------------------------
+    --bg-color: #151c28;
+    --dropdown-content-bg: #202b3b;
+    --dropdown-content-border: #354357;
+    --bg-secondary-color: #1a2332;
+
+    --primary-color: #3b82f6;
+    --secondary-color: #a0aec0;
+
+    --font-color: #f1f5f9;
+    --font-color-danger: #f87171;
+    --font-color-success: #4ade80;
+
+    --heading-color: #e2e8f0;
+
+    --border-light-color: #354357;
+    --border-heading-color: rgba(71, 85, 105, 0.65);
+    --border-dark-color: #64748b;
+    --btn-border-light-color: #475569;
+
+    --active-text-color: #60a5fa;
+    --left-nav-item-bg: #263449;
+    --text-color-h: #f1f5f9;
+    --link-color-blue: #60a5fa;
+
+    --notification-badge-color: #ef4444;
     --dark-overlay-05: rgba(255, 255, 255, 0.05);
-    --dropdown-item-hover-bg: #1d7afd;
+
+    --dropdown-item-hover-bg: #2b4770;
     --dropdown-item-hover-color: #ffffff;
-    --dashboard-header-icon-bg-color: rgba(129, 139, 152, 0.122);
-    --modal-border-color: #3d444d;
-    --text-muted-color: #9198a1;
 
-    --fc-border-color: #2b2b40;
-    --fc-button-hover-bg-color: rgb(108, 117, 125);
-    --fc-button-hover-border-color: rgb(108, 117, 125);
-    --fc-button-hover-text-color: rgb(255, 255, 255);
-    --fc-button-bg-color: #f6f8fb;
-    --fc-button-border-color: #d0d7de;
-    --fc-button-text-color: #424242;
+    --dashboard-header-icon-bg-color:
+        rgba(148, 163, 184, 0.12);
 
-    // form elements
-    --form-input-border-color: #3d444d;
-    --form-focus-outline: rgba(29, 122, 253, 0.5);
-    --file-upload-name-color: #e1e1ff;
-    --form-label-color: #f0f6fc;
-    --form-input-field-color: #f0f6fc;
-    --form-placeholder-text-color: #8c939c;
+    --modal-border-color: #354357;
+    --text-muted-color: #a0aec0;
 
-    // New text color variables
-    --title-text-color: #e0e0e0;
-    --subtitle-text-color: #b0b0b0;
-    --paragraph-text-color: #d0d0d0;
-    --secondary-text-color: #a0a0a0;
-    --disabled-text-color: #808080;
-    --font-dark-color: #333;
+    // ------------------------------------
+    // FULL CALENDAR & BUTTONS
+    // ------------------------------------
+    --fc-border-color: #354357;
 
-    // datagrid variables
-    --datagrid-border-color: #3d444d;
-    --datagrid-column-header-bg-color: #151b23;
-    --datagrid-column-header-text-color: #9198a1;
-    --custom-datagrid-cell-color: #f0f6fc;
-    --custom-datagrid-scrollbar-thumb-bg: #d0d0d0;
+    --fc-button-hover-bg-color: #354357;
+    --fc-button-hover-border-color: #475569;
+    --fc-button-hover-text-color: #ffffff;
 
-    // Button color variables
-    // primary
-    --btn-primary-bg: #0d6efd;
-    --btn-primary-border: #0d6efd;
-    --btn-primary-hover-bg: #0b5ed7;
-    --btn-primary-hover-border: #0a58ca;
-    --btn-primary-hover-color: #fff;
+    --fc-button-bg-color: #263449;
+    --fc-button-border-color: #354357;
+    --fc-button-text-color: #e2e8f0;
 
-    //secondary
-    --btn-hover-bg-color: #1d222a;
-    --btn-secondary-color: #9198a1;
-    --btn-secondary-hover-color: #9198a1;
-    --btn-secondary-bg: #6c757d;
-    --btn-secondary-hover-bg: #1d222a;
-    --btn-secondary-border: #3d444d;
-    --btn-secondary-hover-border: #3d444d;
+    // ------------------------------------
+    // FORM ELEMENTS
+    // ------------------------------------
+    --form-input-border-color: #3b4a60;
+    --form-focus-outline: rgba(59, 130, 246, 0.4);
 
-    --btn-success-bg: #198754;
-    --btn-success-border: #198754;
-    --btn-success-hover-bg: #157347;
-    --btn-success-hover-border: #146c43;
-    --btn-danger-bg: #dc3545;
-    --btn-danger-border: #dc3545;
-    --btn-danger-hover-bg: #bb2d3b;
-    --btn-danger-hover-border: #b02a37;
-    --btn-focus-shadow-rgb: 49, 132, 253;
-    --btn-outline-focus-shadow-rgb: 13, 110, 253;
+    --file-upload-name-color: #cbd5e1;
+    --form-label-color: #e2e8f0;
+    --form-input-field-color: #f1f5f9;
+    --form-placeholder-text-color: #94a3b8;
 
-    --bg-yellow-100: #ffc107;
+    // ------------------------------------
+    // TYPOGRAPHY VARIANTS
+    // ------------------------------------
+    --title-text-color: #f1f5f9;
+    --subtitle-text-color: #cbd5e1;
+    --paragraph-text-color: #cbd5e1;
+    --secondary-text-color: #a0aec0;
+    --disabled-text-color: #78879c;
+    --font-dark-color: #e2e8f0;
 
-    --menu-icon-color: #9198a1;
-    --menu-font-color: #f0f6fc;
-    --sidebar-menu-bg-color: #151b23;
-    --active-menu-bg-color: #292f38;
+    // ------------------------------------
+    // DATA GRID
+    // ------------------------------------
+    --datagrid-border-color: #354357;
 
-    // scrollbar colors
-    --scrollbar-track-bg: #161b22;
-    --scrollbar-thumb-bg: #30363d;
-    --scrollbar-thumb-hover-bg: #8b949e;
+    --datagrid-column-header-bg-color: #263449;
+    --datagrid-column-header-text-color: #cbd5e1;
 
-    --footer-logo-color: rgba(151, 155, 167, 0.5);
+    --custom-datagrid-cell-color: #e2e8f0;
+    --custom-datagrid-scrollbar-thumb-bg: #52637a;
 
-    // Toast alert variant variables
-    --toast-info-bg: #121d2f;
-    --toast-info-text: #58a6ff;
-    --toast-info-icon-color: #58a6ff;
-    --toast-info-border: rgba(56, 139, 253, 0.4);
+    // ------------------------------------
+    // BUTTONS
+    // ------------------------------------
 
-    --toast-success-bg: #12261e;
-    --toast-success-text: #3fb950;
-    --toast-success-icon-color: #3fb950;
-    --toast-success-border: rgba(46, 160, 67, 0.4);
+    // Primary
+    --btn-primary-bg: #2563eb;
+    --btn-primary-border: #2563eb;
+    --btn-primary-hover-bg: #1d4ed8;
+    --btn-primary-hover-border: #1d4ed8;
+    --btn-primary-hover-color: #ffffff;
 
-    --toast-warning-bg: #272115;
-    --toast-warning-text: #d29922;
-    --toast-warning-icon-color: #d29922;
-    --toast-warning-border: rgba(187, 128, 9, 0.4);
+    // Secondary
+    --btn-hover-bg-color: #2d3b50;
 
-    --toast-danger-bg: #25171c;
-    --toast-danger-text: #f85149;
-    --toast-danger-icon-color: #f85149;
-    --toast-danger-border: rgba(248, 81, 73, 0.4);
+    --btn-secondary-color: #cbd5e1;
+    --btn-secondary-hover-color: #f1f5f9;
+    --btn-secondary-bg: #354357;
+    --btn-secondary-hover-bg: #40516a;
+    --btn-secondary-border: #475569;
+    --btn-secondary-hover-border: #64748b;
 
-    --toast-unavailable-bg: #22272e;
-    --toast-unavailable-text: #8b949e;
-    --toast-unavailable-icon-color: #8b949e;
-    --toast-unavailable-border: #30363d;
+    // Success
+    --btn-success-bg: #15803d;
+    --btn-success-border: #15803d;
+    --btn-success-hover-bg: #166534;
+    --btn-success-hover-border: #166534;
 
-    --toast-upsell-bg: #2e1f47;
-    --toast-upsell-text: #d2a8ff;
-    --toast-upsell-icon-color: #d2a8ff;
-    --toast-upsell-border: rgba(226, 206, 255, 0.4);
+    // Danger
+    --btn-danger-bg: #dc2626;
+    --btn-danger-border: #dc2626;
+    --btn-danger-hover-bg: #b91c1c;
+    --btn-danger-hover-border: #b91c1c;
 
-    --toast-alert-text-color: #f0f6fc;
+    --btn-focus-shadow-rgb: 59, 130, 246;
+    --btn-outline-focus-shadow-rgb: 96, 165, 250;
 
-    // card styles
-    --card-bg-default: #151b23;
-    --card-bg-muted: #2b2b2b;
-    --card-bg-primary: #2e3b55;
-    --card-bg-dark: #121212;
-    --card-bg-light: #2a2a2a;
-    --card-text-default: #f8f9fa;
-    --card-border-color: #3d444d;
+    --bg-yellow-100: #fbbf24;
 
-    // tooltip styles
-    --tooltip-bg-color: #3d444d;
-    --tooltip-text-color: #f0f6fc;
+    // ------------------------------------
+    // NAVIGATION & MENU
+    // ------------------------------------
+    --menu-icon-color: #a0aec0;
+    --menu-font-color: #e2e8f0;
 
-    // dashboard title notification
-    --dashboard-notification-color: #a7c7ff;
-    --dashboard-notification-bg-color: #1D1D1D;
-    --dashboard-notification-border-color: #818cab;
+    --sidebar-menu-bg-color: #202b3b;
+    --active-menu-bg-color: #2b3b52;
 
-    // custom dropdown
-    --box-shadow-1: 0px 0px 0px 1px #3d444d;
-    --box-shadow-2: 0px 6px 12px -3px #01040966;
-    --box-shadow-3: 0px 6px 18px 0px #01040966;
+    // ------------------------------------
+    // SCROLLBARS
+    // ------------------------------------
+    --scrollbar-track-bg: #202b3b;
+    --scrollbar-thumb-bg: #40516a;
+    --scrollbar-thumb-hover-bg: #64748b;
 
-    --dropdown-box-shadow: var(--box-shadow-1), var(--box-shadow-2), var(--box-shadow-3);
+    --footer-logo-color: rgba(148, 163, 184, 0.65);
 
-    // skeleton loader
-    --skeleton-base-color: #1e1e24;
-    --skeleton-shine-color: #2a2a38;
-    --skeleton-bg-color: #2a2a3c;
+    // ------------------------------------
+    // TOAST ALERTS
+    // ------------------------------------
+
+    // Information
+    --toast-info-bg: #1c3554;
+    --toast-info-text: #93c5fd;
+    --toast-info-icon-color: #60a5fa;
+    --toast-info-border: rgba(96, 165, 250, 0.35);
+
+    // Success
+    --toast-success-bg: #1d3832;
+    --toast-success-text: #86efac;
+    --toast-success-icon-color: #4ade80;
+    --toast-success-border: rgba(74, 222, 128, 0.35);
+
+    // Warning
+    --toast-warning-bg: #3b3424;
+    --toast-warning-text: #fde68a;
+    --toast-warning-icon-color: #fbbf24;
+    --toast-warning-border: rgba(251, 191, 36, 0.35);
+
+    // Danger
+    --toast-danger-bg: #3b2834;
+    --toast-danger-text: #fca5a5;
+    --toast-danger-icon-color: #f87171;
+    --toast-danger-border: rgba(248, 113, 113, 0.35);
+
+    // Unavailable
+    --toast-unavailable-bg: #2d3748;
+    --toast-unavailable-text: #cbd5e1;
+    --toast-unavailable-icon-color: #94a3b8;
+    --toast-unavailable-border: #475569;
+
+    // Upsell
+    --toast-upsell-bg: #382d50;
+    --toast-upsell-text: #ddd6fe;
+    --toast-upsell-icon-color: #a78bfa;
+    --toast-upsell-border: rgba(167, 139, 250, 0.35);
+
+    --toast-alert-text-color: #f1f5f9;
+
+    // ------------------------------------
+    // CARDS & COMPONENTS
+    // ------------------------------------
+    --card-bg-default: #202b3b;
+    --card-bg-muted: #263449;
+    --card-bg-primary: #263d5c;
+    --card-bg-dark: #1a2332;
+    --card-bg-light: #2d3b50;
+
+    --card-text-default: #e2e8f0;
+    --card-border-color: #354357;
+
+    // ------------------------------------
+    // TOOLTIPS
+    // ------------------------------------
+    --tooltip-bg-color: #40516a;
+    --tooltip-text-color: #f1f5f9;
+
+    // ------------------------------------
+    // DASHBOARD NOTIFICATIONS
+    // ------------------------------------
+    --dashboard-notification-color: #bfdbfe;
+    --dashboard-notification-bg-color: #263d5c;
+    --dashboard-notification-border-color: #3b5275;
+
+    // ------------------------------------
+    // SHADOWS & DROPDOWNS
+    // ------------------------------------
+    --box-shadow-1:
+        0px 0px 0px 1px rgba(71, 85, 105, 0.45);
+
+    --box-shadow-2:
+        0px 6px 12px -3px rgba(0, 0, 0, 0.15);
+
+    --box-shadow-3:
+        0px 6px 18px 0px rgba(0, 0, 0, 0.20);
+
+    --dropdown-box-shadow:
+        var(--box-shadow-1),
+        var(--box-shadow-2),
+        var(--box-shadow-3);
+
+    // ------------------------------------
+    // SKELETON LOADERS
+    // ------------------------------------
+    --skeleton-base-color: #263449;
+    --skeleton-shine-color: #354357;
+    --skeleton-bg-color: #2d3b50;
 }

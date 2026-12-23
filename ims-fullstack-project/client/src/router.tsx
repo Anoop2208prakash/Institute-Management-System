@@ -1,5 +1,7 @@
 // client/src/router.tsx
 import { createBrowserRouter } from 'react-router-dom';
+import ProtectedRoute from './components/common/ProtectedRoute';
+
 import Login from './features/auth/Login';
 import StaffRegister from './features/auth/StaffRegister';
 import Dashboard from './pages/Dashboard';
@@ -17,7 +19,7 @@ import ExamManager from './pages/admin/academic/ExamManager';
 import InventoryManager from './pages/admin/inventory/InventoryManager';
 import OrderList from './pages/admin/inventory/OrderList';
 import AnnouncementManager from './pages/admin/communication/AnnouncementManager';
-import SystemLogsPage from './pages/admin/SystemLogsPage'; // NEW IMPORT
+import SystemLogsPage from './pages/admin/SystemLogsPage';
 
 // Admin Admission Pages
 import NewAdmissionPage from './pages/admin/admission/NewAdmissionPage';
@@ -30,6 +32,7 @@ import RoomAllocation from './pages/admin/hostel/RoomAllocation';
 import ViewHostelStudents from './pages/admin/hostel/ViewHostelStudents';
 import ManageGatePasses from './pages/admin/hostel/ManageGatePasses';
 import ViewComplaints from './pages/admin/hostel/ViewComplaints';
+import GatePassHistory from './pages/admin/hostel/GatePassHistory';
 
 // Librarian Pages
 import BookList from './pages/librarian/BookList';
@@ -56,7 +59,12 @@ import ApplyGatePass from './pages/student/ApplyGatePass';
 
 import LandingPage from './pages/LandingPage';
 import NotFoundPage from './pages/NotFoundPage';
-import GatePassHistory from './pages/admin/hostel/GatePassHistory';
+
+const ADMIN_ROLES = ['SUPER ADMIN', 'ADMIN', 'ADMINISTRATOR'];
+const HOSTEL_ROLES = ['SUPER ADMIN', 'ADMIN', 'ADMINISTRATOR', 'WARDEN'];
+const LIBRARIAN_ROLES = ['SUPER ADMIN', 'ADMIN', 'ADMINISTRATOR', 'LIBRARIAN'];
+const TEACHER_ROLES = ['SUPER ADMIN', 'ADMIN', 'ADMINISTRATOR', 'TEACHER'];
+const STUDENT_ROLES = ['STUDENT'];
 
 export const router = createBrowserRouter([
   {
@@ -67,90 +75,345 @@ export const router = createBrowserRouter([
     path: '/login',
     element: <Login />,
   },
-  {
-    path: '/staff-register',
-    element: <StaffRegister />,
-  },
 
   // PROTECTED ROUTES WRAPPED IN MAIN LAYOUT
   {
-    element: <MainLayout />,
+    element: (
+      <ProtectedRoute>
+        <MainLayout />
+      </ProtectedRoute>
+    ),
     children: [
-      {
-        path: '/dashboard',
-        element: <Dashboard />,
-      },
-      {
-        path: '/profile',
-        element: <ProfilePage />
-      },
-      {
-        path: '/id-card',
-        element: <IDCardPage />
-      },
+      { path: '/dashboard', element: <Dashboard /> },
+      { path: '/profile', element: <ProfilePage /> },
+      { path: '/id-card', element: <IDCardPage /> },
 
       // --- ADMIN MODULES ---
-      { path: '/roles', element: <RoleManagement /> },
-      { path: '/staff', element: <StaffList /> },
-      { path: '/new-admission', element: <NewAdmissionPage /> },
-      { path: '/view-admission', element: <AdmissionList /> },
-      { path: '/programs', element: <ClassManager /> },
-      { path: '/semesters', element: <SemesterManager /> },
-      { path: '/subjects', element: <SubjectManager /> },
-      { path: '/exams', element: <ExamManager /> },
-      { path: '/inventory', element: <InventoryManager /> },
-      { path: '/orders', element: <OrderList /> },
-      { path: '/announcements', element: <AnnouncementManager /> },
-      { path: '/activity-logs', element: <SystemLogsPage /> }, // NEW ROUTE
+      {
+        path: '/staff-register',
+        element: (
+          <ProtectedRoute allowedRoles={ADMIN_ROLES}>
+            <StaffRegister />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: '/roles',
+        element: (
+          <ProtectedRoute allowedRoles={ADMIN_ROLES}>
+            <RoleManagement />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: '/staff',
+        element: (
+          <ProtectedRoute allowedRoles={ADMIN_ROLES}>
+            <StaffList />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: '/new-admission',
+        element: (
+          <ProtectedRoute allowedRoles={ADMIN_ROLES}>
+            <NewAdmissionPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: '/view-admission',
+        element: (
+          <ProtectedRoute allowedRoles={ADMIN_ROLES}>
+            <AdmissionList />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: '/programs',
+        element: (
+          <ProtectedRoute allowedRoles={ADMIN_ROLES}>
+            <ClassManager />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: '/semesters',
+        element: (
+          <ProtectedRoute allowedRoles={ADMIN_ROLES}>
+            <SemesterManager />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: '/subjects',
+        element: (
+          <ProtectedRoute allowedRoles={ADMIN_ROLES}>
+            <SubjectManager />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: '/exams',
+        element: (
+          <ProtectedRoute allowedRoles={ADMIN_ROLES}>
+            <ExamManager />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: '/inventory',
+        element: (
+          <ProtectedRoute allowedRoles={ADMIN_ROLES}>
+            <InventoryManager />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: '/orders',
+        element: (
+          <ProtectedRoute allowedRoles={ADMIN_ROLES}>
+            <OrderList />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: '/announcements',
+        element: (
+          <ProtectedRoute allowedRoles={ADMIN_ROLES}>
+            <AnnouncementManager />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: '/activity-logs',
+        element: (
+          <ProtectedRoute allowedRoles={ADMIN_ROLES}>
+            <SystemLogsPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: '/inquiries',
+        element: (
+          <ProtectedRoute allowedRoles={ADMIN_ROLES}>
+            <InquiryList />
+          </ProtectedRoute>
+        ),
+      },
 
       // --- HOSTEL MODULE ROUTES ---
-      { path: '/hostel-management', element: <HostelManagement /> },
-      { path: '/room-allocation', element: <RoomAllocation /> },
-      { path: '/view-students', element: <ViewHostelStudents /> },
-      { path: '/manage-gatepasses', element: <ManageGatePasses /> },
-      { path: '/view-complaints', element: <ViewComplaints /> },
-      { path: '/gatepass-history', element: <GatePassHistory /> },
+      {
+        path: '/hostel-management',
+        element: (
+          <ProtectedRoute allowedRoles={HOSTEL_ROLES}>
+            <HostelManagement />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: '/room-allocation',
+        element: (
+          <ProtectedRoute allowedRoles={HOSTEL_ROLES}>
+            <RoomAllocation />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: '/view-students',
+        element: (
+          <ProtectedRoute allowedRoles={HOSTEL_ROLES}>
+            <ViewHostelStudents />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: '/manage-gatepasses',
+        element: (
+          <ProtectedRoute allowedRoles={HOSTEL_ROLES}>
+            <ManageGatePasses />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: '/view-complaints',
+        element: (
+          <ProtectedRoute allowedRoles={HOSTEL_ROLES}>
+            <ViewComplaints />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: '/gatepass-history',
+        element: (
+          <ProtectedRoute allowedRoles={HOSTEL_ROLES}>
+            <GatePassHistory />
+          </ProtectedRoute>
+        ),
+      },
 
       // --- STUDENT HOSTEL ROUTES ---
-      { path: '/hostel-portal', element: <HostelPortal /> },
-      { path: '/my-complaints', element: <MyComplaints /> },
-      { path: '/apply-gatepass', element: <ApplyGatePass /> },
+      {
+        path: '/hostel-portal',
+        element: (
+          <ProtectedRoute allowedRoles={STUDENT_ROLES}>
+            <HostelPortal />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: '/my-complaints',
+        element: (
+          <ProtectedRoute allowedRoles={STUDENT_ROLES}>
+            <MyComplaints />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: '/apply-gatepass',
+        element: (
+          <ProtectedRoute allowedRoles={STUDENT_ROLES}>
+            <ApplyGatePass />
+          </ProtectedRoute>
+        ),
+      },
 
       // --- LIBRARIAN ROUTES ---
-      { path: '/books', element: <BookList /> },
-      { path: '/loans', element: <LoanManager /> },
-      { path: '/library-catalog', element: <BookList /> },
+      {
+        path: '/books',
+        element: (
+          <ProtectedRoute allowedRoles={LIBRARIAN_ROLES}>
+            <BookList />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: '/loans',
+        element: (
+          <ProtectedRoute allowedRoles={LIBRARIAN_ROLES}>
+            <LoanManager />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: '/library-catalog',
+        element: (
+          <ProtectedRoute allowedRoles={[...LIBRARIAN_ROLES, ...STUDENT_ROLES, ...TEACHER_ROLES]}>
+            <BookList />
+          </ProtectedRoute>
+        ),
+      },
 
       // --- TEACHER ROUTES ---
-      { path: '/teacher-subjects', element: <TeacherSubjects /> },
-      { path: '/attendance', element: <AttendanceManager /> },
-      { path: '/enter-marks', element: <EnterMarks /> },
-      { path: '/online-tests', element: <OnlineTestManager /> },
+      {
+        path: '/teacher-subjects',
+        element: (
+          <ProtectedRoute allowedRoles={TEACHER_ROLES}>
+            <TeacherSubjects />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: '/attendance',
+        element: (
+          <ProtectedRoute allowedRoles={TEACHER_ROLES}>
+            <AttendanceManager />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: '/enter-marks',
+        element: (
+          <ProtectedRoute allowedRoles={TEACHER_ROLES}>
+            <EnterMarks />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: '/online-tests',
+        element: (
+          <ProtectedRoute allowedRoles={TEACHER_ROLES}>
+            <OnlineTestManager />
+          </ProtectedRoute>
+        ),
+      },
       {
         path: '/teacher/tests/:id/questions',
-        element: <AddQuestionsStepper
-          isOpen={true}
-          onClose={() => window.history.back()}
-          examId={window.location.pathname.split('/')[3]}
-          onSave={async () => { }}
-        />
+        element: (
+          <ProtectedRoute allowedRoles={TEACHER_ROLES}>
+            <AddQuestionsStepper
+              isOpen={true}
+              onClose={() => window.history.back()}
+              examId={window.location.pathname.split('/')[3]}
+              onSave={async () => {}}
+            />
+          </ProtectedRoute>
+        ),
       },
 
       // --- STUDENT ROUTES ---
-      { path: '/stationery', element: <StationeryStore /> },
-      { path: '/admit-card', element: <AdmitCardPage /> },
-      { path: '/my-subjects', element: <MySubjects /> },
-      { path: '/my-attendance', element: <MyAttendance /> },
-      { path: '/my-results', element: <MyResults /> },
-      { path: '/my-invoices', element: <MyInvoices /> },
-      { path: '/my-orders', element: <MyOrders /> },
-      { path: '/inquiries', element: <InquiryList /> }
-    ]
+      {
+        path: '/stationery',
+        element: (
+          <ProtectedRoute allowedRoles={[...STUDENT_ROLES, ...ADMIN_ROLES]}>
+            <StationeryStore />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: '/admit-card',
+        element: (
+          <ProtectedRoute allowedRoles={STUDENT_ROLES}>
+            <AdmitCardPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: '/my-subjects',
+        element: (
+          <ProtectedRoute allowedRoles={STUDENT_ROLES}>
+            <MySubjects />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: '/my-attendance',
+        element: (
+          <ProtectedRoute allowedRoles={STUDENT_ROLES}>
+            <MyAttendance />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: '/my-results',
+        element: (
+          <ProtectedRoute allowedRoles={STUDENT_ROLES}>
+            <MyResults />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: '/my-invoices',
+        element: (
+          <ProtectedRoute allowedRoles={STUDENT_ROLES}>
+            <MyInvoices />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: '/my-orders',
+        element: (
+          <ProtectedRoute allowedRoles={STUDENT_ROLES}>
+            <MyOrders />
+          </ProtectedRoute>
+        ),
+      },
+    ],
   },
 
   // 404 Route
   {
     path: '*',
     element: <NotFoundPage />,
-  }
+  },
 ]);

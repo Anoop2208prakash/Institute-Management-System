@@ -3,50 +3,58 @@
 .sidebar {
     width: 260px;
     height: 100vh;
-    // FIX: Use Theme Variables instead of hardcoded hex codes
     background-color: var(--card-bg-default);
     color: var(--font-color);
+
     display: flex;
     flex-direction: column;
-    transition: width 0.3s cubic-bezier(0.2, 0, 0, 1), background-color 0.3s ease;
+
+    transition:
+        width 0.3s cubic-bezier(0.2, 0, 0, 1),
+        background-color 0.3s ease;
+
     position: sticky;
     top: 0;
     left: 0;
     z-index: 100;
+
     box-shadow: 4px 0 10px rgba(0, 0, 0, 0.05);
     overflow: hidden;
-    border-right: 1px solid var(--border-light-color); // Added border for separation in light mode
+    border-right: 1px solid var(--border-light-color);
 
     // --- Collapsed State ---
     &.collapsed {
         width: 80px;
 
         .sidebar-header {
-            padding: 1.5rem 0;
+            padding: 0;
             justify-content: center;
+            align-items: center;
 
             .logo-area {
+                width: 100%;
+                height: 100%;
                 gap: 0;
-                justify-content: center;
 
-                // Hide text
+                display: flex;
+                justify-content: center;
+                align-items: center;
+
                 span {
                     display: none;
                 }
 
-                // Adjust image for collapsed view
                 img {
                     width: 40px;
                     height: 40px;
                     object-fit: contain;
+                    object-position: center;
                 }
             }
 
             .toggle-btn {
                 display: none;
             }
-
-            // Hide toggle to save space
         }
 
         .menu-group-title {
@@ -87,44 +95,76 @@
         }
     }
 
-    // --- Header ---
+    // ------------------------------------------
+    // SIDEBAR HEADER
+    // ------------------------------------------
     .sidebar-header {
         display: flex;
         align-items: center;
-        justify-content: space-between;
-        padding: 1.5rem 1.5rem 1rem;
+        justify-content: center;
+
+        width: 100%;
         height: 70px;
+
+        padding: 0 1rem;
+        box-sizing: border-box;
+
         flex-shrink: 0;
+        position: relative;
+
         border-bottom: 1px solid var(--border-light-color);
 
         .logo-area {
             display: flex;
             align-items: center;
+            justify-content: center;
+
+            width: 100%;
+            height: 100%;
+
             gap: 12px;
+
             color: var(--heading-color);
             font-weight: 800;
             font-size: 1.4rem;
             letter-spacing: -0.5px;
 
-            // --- IMAGE STYLING ---
+            // --- CENTERED LOGO IMAGE ---
             img {
+                display: block;
+
                 width: 180px;
-                height: auto;
+                height: 100%;
+                max-width: 100%;
+
+                margin: 0 auto;
+                padding: 0;
+
                 object-fit: contain;
+                object-position: center center;
+
+                flex-shrink: 0;
             }
         }
 
         .toggle-btn {
+            position: absolute;
+            right: 10px;
+
             background: var(--bg-secondary-color);
             border: 1px solid var(--border-light-color);
             color: var(--text-muted-color);
+
             width: 30px;
             height: 30px;
+
             border-radius: 6px;
             cursor: pointer;
+
             display: flex;
             align-items: center;
             justify-content: center;
+
             transition: all 0.2s;
 
             &:hover {
@@ -135,13 +175,15 @@
         }
     }
 
-    // --- Navigation Body ---
+    // ------------------------------------------
+    // NAVIGATION BODY
+    // ------------------------------------------
     .sidebar-nav {
         flex: 1;
         overflow-y: auto;
         padding: 1rem 0.8rem;
 
-        // Scrollbar Styling
+        // --- Scrollbar Styling ---
         &::-webkit-scrollbar {
             width: 4px;
         }
@@ -158,9 +200,12 @@
                 font-size: 0.75rem;
                 text-transform: uppercase;
                 letter-spacing: 1px;
+
                 color: var(--text-muted-color);
+
                 margin-bottom: 0.5rem;
                 padding-left: 0.8rem;
+
                 font-weight: 700;
                 opacity: 0.8;
             }
@@ -169,14 +214,20 @@
         .nav-item {
             display: flex;
             align-items: center;
+
             padding: 0.8rem 1rem;
             margin-bottom: 4px;
+
             border-radius: 8px;
-            color: var(--font-color); // Default text color (visible)
+
+            color: var(--font-color);
             text-decoration: none;
+
             transition: all 0.2s ease;
+
             font-weight: 500;
             font-size: 0.95rem;
+
             cursor: pointer;
             position: relative;
 
@@ -184,6 +235,7 @@
                 margin-right: 12px;
                 font-size: 1.1rem;
                 color: var(--text-muted-color);
+
                 transition: color 0.2s;
             }
 
@@ -196,17 +248,18 @@
                 }
             }
 
-            // --- FIX: Active State Colors ---
+            // --- Active State ---
             &.active {
-                // Vibrant background gradient for visibility
-                background: linear-gradient(90deg, var(--primary-color), #8250df);
+                background: linear-gradient(
+                    90deg,
+                    var(--primary-color),
+                    #8250df
+                );
 
-                // Force White Text so it's visible on the dark gradient
                 color: #ffffff !important;
 
                 box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
 
-                // Force White Icon
                 svg {
                     color: #ffffff !important;
                 }
@@ -214,14 +267,19 @@
         }
     }
 
-    // --- Footer (User Info & Logout) ---
+    // ------------------------------------------
+    // SIDEBAR FOOTER
+    // ------------------------------------------
     .sidebar-footer {
         padding: 1rem;
+
         border-top: 1px solid var(--border-light-color);
-        background-color: var(--bg-secondary-color); // Slightly darker/lighter based on theme
+        background-color: var(--bg-secondary-color);
+
         display: flex;
         align-items: center;
         justify-content: space-between;
+
         gap: 10px;
 
         .user-info {
@@ -247,12 +305,16 @@
             background: rgba(207, 34, 46, 0.1);
             border: 1px solid rgba(207, 34, 46, 0.2);
             color: #cf222e;
+
             padding: 0.6rem;
             border-radius: 8px;
+
             cursor: pointer;
+
             display: flex;
             align-items: center;
             gap: 0.5rem;
+
             transition: all 0.2s;
 
             &:hover {

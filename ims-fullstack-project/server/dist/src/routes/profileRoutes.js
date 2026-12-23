@@ -1,27 +1,28 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-// server/src/routes/profileRoutes.ts
 const express_1 = require("express");
 const profileController_1 = require("../controllers/profileController");
 const auth_1 = require("../middlewares/auth");
 const upload_1 = require("../middlewares/upload");
 const router = (0, express_1.Router)();
-/**
- * @route   GET /api/profile
- * @desc    Fetch personal profile data.
- * ALIGNED: Changed from '/me' to '/' to match frontend call
- * @access  Private
- */
+// ------------------------------------------
+// 1. GET PROFILE
+// GET /api/profile
+// ------------------------------------------
 router.get('/', auth_1.authenticate, profileController_1.getProfile);
-/**
- * @route   GET /api/profile/me
- * @desc    Alias for /me if needed for other parts of the system
- */
+// ------------------------------------------
+// 2. GET MY PROFILE
+// GET /api/profile/me
+// ------------------------------------------
 router.get('/me', auth_1.authenticate, profileController_1.getProfile);
-/**
- * @route   PUT /api/profile
- * @desc    Update personal profile and upload a new avatar
- * @access  Private
- */
+// ------------------------------------------
+// 3. UPDATE PROFILE
+// PUT /api/profile
+// ------------------------------------------
 router.put('/', auth_1.authenticate, upload_1.upload.single('avatar'), profileController_1.updateMyProfile);
+// ------------------------------------------
+// 4. UPDATE MY PROFILE
+// PUT /api/profile/me
+// ------------------------------------------
+router.put('/me', auth_1.authenticate, upload_1.upload.single('avatar'), profileController_1.updateMyProfile);
 exports.default = router;

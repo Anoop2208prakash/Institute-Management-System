@@ -1,18 +1,24 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.updateGatePassStatus = exports.getAllGatePasses = exports.getMyGatePasses = exports.applyGatePass = exports.transferResident = exports.deleteRoom = exports.allocateRoom = exports.getPendingAllocations = exports.createRoom = exports.createHostel = exports.getGatePassData = exports.checkoutStudent = exports.getMyComplaints = exports.submitComplaint = exports.getMyAllocation = exports.updateRoom = exports.getAllResidents = exports.getHostelResidents = exports.getAvailableRooms = exports.getHostelStats = void 0;
+exports.deleteHostel = exports.updateGatePassStatus = exports.getAllGatePasses = exports.getMyGatePasses = exports.applyGatePass = exports.transferResident = exports.deleteRoom = exports.allocateRoom = exports.getPendingAllocations = exports.createRoom = exports.createHostel = exports.getGatePassData = exports.checkoutStudent = exports.getMyComplaints = exports.submitComplaint = exports.getMyAllocation = exports.updateRoom = exports.getAllResidents = exports.getHostelResidents = exports.getAvailableRooms = exports.getHostelStats = void 0;
 const prisma_1 = require("../utils/prisma");
-// --- 1. GET ALL HOSTELS (Analytics & Allocation Data) ---
+// --- 1. GET ALL HOSTELS ---
 const getHostelStats = async (req, res) => {
     try {
         const hostels = await prisma_1.prisma.hostel.findMany({
             include: {
-                _count: { select: { rooms: true } },
+                _count: {
+                    select: { rooms: true }
+                },
                 rooms: {
                     orderBy: { roomNumber: 'asc' },
                     include: {
                         _count: {
-                            select: { allocations: { where: { status: 'OCCUPIED' } } }
+                            select: {
+                                allocations: {
+                                    where: { status: 'OCCUPIED' }
+                                }
+                            }
                         }
                     }
                 }
@@ -30,6 +36,7 @@ const getHostelStats = async (req, res) => {
                 totalCapacity,
                 occupied,
                 available: totalCapacity - occupied,
+                canDeleteHostel: h._count.rooms === 0,
                 rooms: h.rooms.map(r => ({
                     id: r.id,
                     roomNumber: r.roomNumber,
@@ -42,7 +49,10 @@ const getHostelStats = async (req, res) => {
         res.json(formatted);
     }
     catch (error) {
-        res.status(500).json({ message: "Failed to fetch hostel statistics" });
+        console.error("Hostel Stats Error:", error);
+        res.status(500).json({
+            message: "Failed to fetch hostel statistics"
+        });
     }
 };
 exports.getHostelStats = getHostelStats;
@@ -51,9 +61,15 @@ const getAvailableRooms = async (req, res) => {
     try {
         const rooms = await prisma_1.prisma.room.findMany({
             include: {
-                hostel: { select: { name: true } },
+                hostel: {
+                    select: { name: true }
+                },
                 _count: {
-                    select: { allocations: { where: { status: 'OCCUPIED' } } }
+                    select: {
+                        allocations: {
+                            where: { status: 'OCCUPIED' }
+                        }
+                    }
                 }
             },
             orderBy: { roomNumber: 'asc' }
@@ -71,7 +87,9 @@ const getAvailableRooms = async (req, res) => {
         res.json(availableRooms);
     }
     catch (error) {
-        res.status(500).json({ message: "Failed to fetch available rooms" });
+        res.status(500).json({
+            message: "Failed to fetch available rooms"
+        });
     }
 };
 exports.getAvailableRooms = getAvailableRooms;
@@ -81,20 +99,33 @@ const getHostelResidents = async (req, res) => {
         const { hostelId } = req.params;
         const residents = await prisma_1.prisma.hostelAdmission.findMany({
             where: {
-                room: { hostelId: hostelId },
+                room: { hostelId },
                 status: 'OCCUPIED'
             },
             include: {
                 student: {
                     include: {
-                        class: { select: { name: true } },
-                        // Fetches full Cloudinary URL from MongoDB Atlas
-                        user: { select: { avatar: true, email: true } }
+                        class: {
+                            select: { name: true }
+                        },
+                        user: {
+                            select: {
+                                avatar: true,
+                                email: true
+                            }
+                        }
                     }
                 },
-                room: { select: { roomNumber: true, floor: true } }
+                room: {
+                    select: {
+                        roomNumber: true,
+                        floor: true
+                    }
+                }
             },
-            orderBy: { room: { roomNumber: 'asc' } }
+            orderBy: {
+                room: { roomNumber: 'asc' }
+            }
         });
         const formatted = residents.map(r => ({
             id: r.student.id,
@@ -103,31 +134,42 @@ const getHostelResidents = async (req, res) => {
             className: r.student.class?.name || 'N/A',
             roomNumber: r.room.roomNumber,
             floor: r.room.floor,
+            gender: r.student.gender,
             avatar: r.student.user?.avatar,
             admissionDate: r.admissionDate
         }));
         res.json(formatted);
     }
     catch (error) {
-        res.status(500).json({ message: "Failed to fetch residents" });
+        res.status(500).json({
+            message: "Failed to fetch residents"
+        });
     }
 };
 exports.getHostelResidents = getHostelResidents;
-// --- 4. GET ALL HOSTEL RESIDENTS (DIRECTORY) ---
+// --- 4. GET ALL HOSTEL RESIDENTS ---
 const getAllResidents = async (req, res) => {
     try {
         const residents = await prisma_1.prisma.hostelAdmission.findMany({
-            where: { status: 'OCCUPIED' },
+            where: {
+                status: 'OCCUPIED'
+            },
             include: {
                 student: {
                     include: {
                         class: true,
-                        user: { select: { avatar: true } }
+                        user: {
+                            select: { avatar: true }
+                        }
                     }
                 },
-                room: { include: { hostel: true } }
+                room: {
+                    include: { hostel: true }
+                }
             },
-            orderBy: { student: { fullName: 'asc' } }
+            orderBy: {
+                student: { fullName: 'asc' }
+            }
         });
         const formatted = residents.map(r => ({
             id: r.id,
@@ -144,7 +186,9 @@ const getAllResidents = async (req, res) => {
         res.json(formatted);
     }
     catch (error) {
-        res.status(500).json({ message: "Internal Server Error" });
+        res.status(500).json({
+            message: "Internal Server Error"
+        });
     }
 };
 exports.getAllResidents = getAllResidents;
@@ -154,7 +198,10 @@ const updateRoom = async (req, res) => {
         const { roomId } = req.params;
         const { roomNumber, floor, capacity } = req.body;
         const currentOccupancy = await prisma_1.prisma.hostelAdmission.count({
-            where: { roomId, status: 'OCCUPIED' }
+            where: {
+                roomId,
+                status: 'OCCUPIED'
+            }
         });
         if (parseInt(capacity) < currentOccupancy) {
             return res.status(400).json({
@@ -169,17 +216,27 @@ const updateRoom = async (req, res) => {
                 capacity: parseInt(capacity)
             }
         });
-        res.json({ message: "Room details updated", updatedRoom });
+        res.json({
+            message: "Room details updated",
+            updatedRoom
+        });
     }
     catch (error) {
-        res.status(500).json({ message: "Failed to update room" });
+        res.status(500).json({
+            message: "Failed to update room"
+        });
     }
 };
 exports.updateRoom = updateRoom;
-// --- 6. STUDENT PORTAL: GET ALLOCATION (UPDATED for Roommate Avatars) ---
+// --- 6. STUDENT PORTAL: GET ALLOCATION ---
 const getMyAllocation = async (req, res) => {
     try {
         const userId = req.user?.id;
+        if (!userId) {
+            return res.status(401).json({
+                message: "Unauthorized"
+            });
+        }
         const student = await prisma_1.prisma.student.findUnique({
             where: { userId },
             include: {
@@ -189,15 +246,20 @@ const getMyAllocation = async (req, res) => {
                             include: {
                                 hostel: true,
                                 allocations: {
-                                    where: { status: 'OCCUPIED' },
+                                    where: {
+                                        status: 'OCCUPIED'
+                                    },
                                     include: {
                                         student: {
                                             select: {
                                                 id: true,
                                                 fullName: true,
-                                                class: { select: { name: true } },
-                                                // FIXED: Including roommate avatar URL
-                                                user: { select: { avatar: true } }
+                                                class: {
+                                                    select: { name: true }
+                                                },
+                                                user: {
+                                                    select: { avatar: true }
+                                                }
                                             }
                                         }
                                     }
@@ -208,8 +270,12 @@ const getMyAllocation = async (req, res) => {
                 }
             }
         });
-        if (!student || !student.hostelRecord || student.hostelRecord.status !== 'OCCUPIED') {
-            return res.status(404).json({ message: "No active room assignment found." });
+        if (!student ||
+            !student.hostelRecord ||
+            student.hostelRecord.status !== 'OCCUPIED') {
+            return res.status(404).json({
+                message: "No active room assignment found."
+            });
         }
         const room = student.hostelRecord.room;
         const roommates = room.allocations
@@ -218,7 +284,6 @@ const getMyAllocation = async (req, res) => {
             id: a.student.id,
             name: a.student.fullName,
             className: a.student.class?.name || 'N/A',
-            // Delivering full Cloudinary URL
             avatar: a.student.user?.avatar
         }));
         res.json({
@@ -227,11 +292,13 @@ const getMyAllocation = async (req, res) => {
             floor: room.floor,
             capacity: room.capacity,
             occupants: room.allocations.length,
-            roommates: roommates
+            roommates
         });
     }
     catch (error) {
-        res.status(500).json({ message: "Failed to fetch allocation details" });
+        res.status(500).json({
+            message: "Failed to fetch allocation details"
+        });
     }
 };
 exports.getMyAllocation = getMyAllocation;
@@ -239,17 +306,35 @@ exports.getMyAllocation = getMyAllocation;
 const submitComplaint = async (req, res) => {
     try {
         const userId = req.user?.id;
-        const student = await prisma_1.prisma.student.findUnique({ where: { userId } });
-        if (!student)
-            return res.status(404).json({ message: "Student record not found" });
+        if (!userId) {
+            return res.status(401).json({
+                message: "Unauthorized"
+            });
+        }
+        const student = await prisma_1.prisma.student.findUnique({
+            where: { userId }
+        });
+        if (!student) {
+            return res.status(404).json({
+                message: "Student record not found"
+            });
+        }
         const { subject, category, description } = req.body;
         const complaint = await prisma_1.prisma.complaint.create({
-            data: { subject, category, description, studentId: student.id, status: 'PENDING' }
+            data: {
+                subject,
+                category,
+                description,
+                studentId: student.id,
+                status: 'PENDING'
+            }
         });
         res.status(201).json(complaint);
     }
     catch (error) {
-        res.status(500).json({ message: "Failed to submit grievance" });
+        res.status(500).json({
+            message: "Failed to submit grievance"
+        });
     }
 };
 exports.submitComplaint = submitComplaint;
@@ -257,17 +342,33 @@ exports.submitComplaint = submitComplaint;
 const getMyComplaints = async (req, res) => {
     try {
         const userId = req.user?.id;
-        const student = await prisma_1.prisma.student.findUnique({ where: { userId } });
-        if (!student)
-            return res.status(404).json({ message: "Student record not found" });
+        if (!userId) {
+            return res.status(401).json({
+                message: "Unauthorized"
+            });
+        }
+        const student = await prisma_1.prisma.student.findUnique({
+            where: { userId }
+        });
+        if (!student) {
+            return res.status(404).json({
+                message: "Student record not found"
+            });
+        }
         const history = await prisma_1.prisma.complaint.findMany({
-            where: { studentId: student.id },
-            orderBy: { createdAt: 'desc' }
+            where: {
+                studentId: student.id
+            },
+            orderBy: {
+                createdAt: 'desc'
+            }
         });
         res.json(history);
     }
     catch (error) {
-        res.status(500).json({ message: "Failed to load complaint history" });
+        res.status(500).json({
+            message: "Failed to load complaint history"
+        });
     }
 };
 exports.getMyComplaints = getMyComplaints;
@@ -277,12 +378,19 @@ const checkoutStudent = async (req, res) => {
         const { id } = req.params;
         await prisma_1.prisma.hostelAdmission.update({
             where: { id },
-            data: { status: 'VACATED', checkoutDate: new Date() }
+            data: {
+                status: 'VACATED',
+                checkoutDate: new Date()
+            }
         });
-        res.json({ message: "Student checked out successfully." });
+        res.json({
+            message: "Student checked out successfully."
+        });
     }
     catch (error) {
-        res.status(500).json({ message: "Failed to process check-out" });
+        res.status(500).json({
+            message: "Failed to process check-out"
+        });
     }
 };
 exports.checkoutStudent = checkoutStudent;
@@ -291,19 +399,27 @@ const getGatePassData = async (req, res) => {
     try {
         const { id } = req.params;
         const record = await prisma_1.prisma.hostelAdmission.findUnique({
-            where: { id: id },
+            where: { id },
             include: {
                 student: {
                     include: {
-                        class: { select: { name: true } },
-                        user: { select: { avatar: true } }
+                        class: {
+                            select: { name: true }
+                        },
+                        user: {
+                            select: { avatar: true }
+                        }
                     }
                 },
-                room: { include: { hostel: true } }
+                room: {
+                    include: { hostel: true }
+                }
             }
         });
         if (!record || record.status !== 'OCCUPIED') {
-            return res.status(404).json({ message: "No active hostel record found" });
+            return res.status(404).json({
+                message: "No active hostel record found"
+            });
         }
         res.json({
             name: record.student.fullName,
@@ -316,7 +432,9 @@ const getGatePassData = async (req, res) => {
         });
     }
     catch (error) {
-        res.status(500).json({ message: "Error generating gate pass data" });
+        res.status(500).json({
+            message: "Error generating gate pass data"
+        });
     }
 };
 exports.getGatePassData = getGatePassData;
@@ -325,12 +443,18 @@ const createHostel = async (req, res) => {
     try {
         const { name, type, capacity } = req.body;
         const newHostel = await prisma_1.prisma.hostel.create({
-            data: { name, type, capacity: parseInt(capacity) || 0 }
+            data: {
+                name,
+                type,
+                capacity: parseInt(capacity) || 0
+            }
         });
         res.status(201).json(newHostel);
     }
     catch (error) {
-        res.status(500).json({ message: "Failed to create hostel block" });
+        res.status(500).json({
+            message: "Failed to create hostel block"
+        });
     }
 };
 exports.createHostel = createHostel;
@@ -338,9 +462,25 @@ exports.createHostel = createHostel;
 const createRoom = async (req, res) => {
     try {
         const { roomNumber, floor, capacity, hostelId } = req.body;
-        const existingRoom = await prisma_1.prisma.room.findFirst({ where: { roomNumber, hostelId } });
-        if (existingRoom)
-            return res.status(400).json({ message: "Room already exists" });
+        const hostel = await prisma_1.prisma.hostel.findUnique({
+            where: { id: hostelId }
+        });
+        if (!hostel) {
+            return res.status(404).json({
+                message: "Hostel block not found."
+            });
+        }
+        const existingRoom = await prisma_1.prisma.room.findFirst({
+            where: {
+                roomNumber,
+                hostelId
+            }
+        });
+        if (existingRoom) {
+            return res.status(400).json({
+                message: "Room already exists"
+            });
+        }
         const newRoom = await prisma_1.prisma.room.create({
             data: {
                 roomNumber,
@@ -349,14 +489,19 @@ const createRoom = async (req, res) => {
                 hostelId
             }
         });
-        res.status(201).json({ message: "Room created", room: newRoom });
+        res.status(201).json({
+            message: "Room created",
+            room: newRoom
+        });
     }
     catch (error) {
-        res.status(500).json({ message: "Internal server error" });
+        res.status(500).json({
+            message: "Internal server error"
+        });
     }
 };
 exports.createRoom = createRoom;
-// --- 13. GET PENDING REQUESTS (UPDATED for Avatars) ---
+// --- 13. GET PENDING REQUESTS ---
 const getPendingAllocations = async (req, res) => {
     try {
         const pending = await prisma_1.prisma.student.findMany({
@@ -366,16 +511,22 @@ const getPendingAllocations = async (req, res) => {
             },
             include: {
                 class: true,
-                user: { select: { email: true, avatar: true } }
+                user: {
+                    select: {
+                        email: true,
+                        avatar: true
+                    }
+                }
             },
-            orderBy: { fullName: 'asc' }
+            orderBy: {
+                fullName: 'asc'
+            }
         });
         const formatted = pending.map(s => ({
             studentId: s.id,
             name: s.fullName,
             admissionNo: s.admissionNo,
             email: s.user.email,
-            // Delivering full Cloudinary URL
             avatar: s.user.avatar,
             className: s.class?.name || 'N/A',
             gender: s.gender
@@ -383,7 +534,9 @@ const getPendingAllocations = async (req, res) => {
         res.json(formatted);
     }
     catch (error) {
-        res.status(500).json({ message: "Failed to fetch pending requests" });
+        res.status(500).json({
+            message: "Failed to fetch pending requests"
+        });
     }
 };
 exports.getPendingAllocations = getPendingAllocations;
@@ -392,27 +545,38 @@ const allocateRoom = async (req, res) => {
     const { studentId, roomId } = req.body;
     try {
         const [student, room] = await Promise.all([
-            prisma_1.prisma.student.findUnique({ where: { id: studentId } }),
+            prisma_1.prisma.student.findUnique({
+                where: { id: studentId }
+            }),
             prisma_1.prisma.room.findUnique({
                 where: { id: roomId },
                 include: { hostel: true }
             })
         ]);
         if (!student || !room) {
-            return res.status(404).json({ message: "Student or Room not found" });
+            return res.status(404).json({
+                message: "Student or Room not found"
+            });
         }
-        const isMaleInBoys = student.gender === 'MALE' && room.hostel.type === 'BOYS';
-        const isFemaleInGirls = student.gender === 'FEMALE' && room.hostel.type === 'GIRLS';
+        const isMaleInBoys = student.gender === 'MALE' &&
+            room.hostel.type === 'BOYS';
+        const isFemaleInGirls = student.gender === 'FEMALE' &&
+            room.hostel.type === 'GIRLS';
         if (!isMaleInBoys && !isFemaleInGirls) {
             return res.status(400).json({
                 message: `Security Block: Cannot allocate a ${student.gender} student to a ${room.hostel.type} hostel.`
             });
         }
         const occupiedCount = await prisma_1.prisma.hostelAdmission.count({
-            where: { roomId: room.id, status: 'OCCUPIED' }
+            where: {
+                roomId: room.id,
+                status: 'OCCUPIED'
+            }
         });
         if (occupiedCount >= room.capacity) {
-            return res.status(400).json({ message: "Selected room is already at full capacity" });
+            return res.status(400).json({
+                message: "Selected room is already at full capacity"
+            });
         }
         const allocation = await prisma_1.prisma.$transaction(async (tx) => {
             const record = await tx.hostelAdmission.create({
@@ -425,15 +589,22 @@ const allocateRoom = async (req, res) => {
             });
             await tx.student.update({
                 where: { id: studentId },
-                data: { needsHostel: false }
+                data: {
+                    needsHostel: false
+                }
             });
             return record;
         });
-        res.status(201).json({ message: "Room allocated successfully", allocation });
+        res.status(201).json({
+            message: "Room allocated successfully",
+            allocation
+        });
     }
     catch (error) {
         console.error("Allocation Error:", error);
-        res.status(500).json({ message: "Internal server error during allocation" });
+        res.status(500).json({
+            message: "Internal server error during allocation"
+        });
     }
 };
 exports.allocateRoom = allocateRoom;
@@ -441,17 +612,60 @@ exports.allocateRoom = allocateRoom;
 const deleteRoom = async (req, res) => {
     try {
         const { roomId } = req.params;
+        if (!roomId || !/^[a-fA-F0-9]{24}$/.test(roomId)) {
+            return res.status(400).json({
+                message: "Invalid room ID."
+            });
+        }
+        const room = await prisma_1.prisma.room.findUnique({
+            where: { id: roomId }
+        });
+        if (!room) {
+            return res.status(404).json({
+                message: "Room not found."
+            });
+        }
         const activeAllocations = await prisma_1.prisma.hostelAdmission.count({
-            where: { roomId: roomId, status: 'OCCUPIED' }
+            where: {
+                roomId,
+                status: 'OCCUPIED'
+            }
         });
         if (activeAllocations > 0) {
-            return res.status(400).json({ message: "Cannot delete room with active residents." });
+            return res.status(400).json({
+                message: "Cannot delete room with active residents. Transfer or check out students first."
+            });
         }
-        await prisma_1.prisma.room.delete({ where: { id: roomId } });
-        res.json({ message: "Room removed successfully." });
+        const deleted = await prisma_1.prisma.room.deleteMany({
+            where: {
+                id: roomId,
+                allocations: {
+                    none: {}
+                }
+            }
+        });
+        if (deleted.count === 0) {
+            return res.status(409).json({
+                message: "Room no longer exists or has associated admission records."
+            });
+        }
+        const remainingRooms = await prisma_1.prisma.room.count({
+            where: {
+                hostelId: room.hostelId
+            }
+        });
+        return res.status(200).json({
+            message: "Room removed successfully.",
+            hostelId: room.hostelId,
+            remainingRooms,
+            canDeleteHostel: remainingRooms === 0
+        });
     }
     catch (error) {
-        res.status(500).json({ message: "Failed to remove room." });
+        console.error("Delete Room Error:", error);
+        return res.status(500).json({
+            message: "Failed to remove room."
+        });
     }
 };
 exports.deleteRoom = deleteRoom;
@@ -460,9 +674,14 @@ const transferResident = async (req, res) => {
     const { studentId, newRoomId } = req.body;
     try {
         const [student, currentAdmission, newRoom] = await Promise.all([
-            prisma_1.prisma.student.findUnique({ where: { id: studentId } }),
+            prisma_1.prisma.student.findUnique({
+                where: { id: studentId }
+            }),
             prisma_1.prisma.hostelAdmission.findFirst({
-                where: { studentId, status: 'OCCUPIED' }
+                where: {
+                    studentId,
+                    status: 'OCCUPIED'
+                }
             }),
             prisma_1.prisma.room.findUnique({
                 where: { id: newRoomId },
@@ -470,24 +689,40 @@ const transferResident = async (req, res) => {
             })
         ]);
         if (!student || !newRoom || !currentAdmission) {
-            return res.status(404).json({ message: "Data missing for transfer." });
+            return res.status(404).json({
+                message: "Data missing for transfer."
+            });
         }
-        const isMaleInBoys = student.gender === 'MALE' && newRoom.hostel.type === 'BOYS';
-        const isFemaleInGirls = student.gender === 'FEMALE' && newRoom.hostel.type === 'GIRLS';
+        if (currentAdmission.roomId === newRoomId) {
+            return res.status(400).json({
+                message: "Student is already allocated to this room."
+            });
+        }
+        const isMaleInBoys = student.gender === 'MALE' &&
+            newRoom.hostel.type === 'BOYS';
+        const isFemaleInGirls = student.gender === 'FEMALE' &&
+            newRoom.hostel.type === 'GIRLS';
         if (!isMaleInBoys && !isFemaleInGirls) {
             return res.status(400).json({
                 message: `Security Block: Cannot transfer a ${student.gender} student to a ${newRoom.hostel.type} hostel.`
             });
         }
         const occupiedCount = await prisma_1.prisma.hostelAdmission.count({
-            where: { roomId: newRoomId, status: 'OCCUPIED' }
+            where: {
+                roomId: newRoomId,
+                status: 'OCCUPIED'
+            }
         });
         if (occupiedCount >= newRoom.capacity) {
-            return res.status(400).json({ message: "Target room is at full capacity." });
+            return res.status(400).json({
+                message: "Target room is at full capacity."
+            });
         }
         const result = await prisma_1.prisma.$transaction(async (tx) => {
             const updatedRecord = await tx.hostelAdmission.update({
-                where: { id: currentAdmission.id },
+                where: {
+                    id: currentAdmission.id
+                },
                 data: {
                     roomId: newRoomId,
                     admissionDate: new Date(),
@@ -502,11 +737,16 @@ const transferResident = async (req, res) => {
             });
             return updatedRecord;
         });
-        res.status(200).json({ message: "Transfer successful", result });
+        res.status(200).json({
+            message: "Transfer successful",
+            result
+        });
     }
     catch (error) {
         console.error("Transfer Error:", error);
-        res.status(500).json({ message: "Internal server error during transfer." });
+        res.status(500).json({
+            message: "Internal server error during transfer."
+        });
     }
 };
 exports.transferResident = transferResident;
@@ -514,9 +754,19 @@ exports.transferResident = transferResident;
 const applyGatePass = async (req, res) => {
     try {
         const userId = req.user?.id;
-        const student = await prisma_1.prisma.student.findUnique({ where: { userId } });
-        if (!student)
-            return res.status(404).json({ message: "Student record not found" });
+        if (!userId) {
+            return res.status(401).json({
+                message: "Unauthorized"
+            });
+        }
+        const student = await prisma_1.prisma.student.findUnique({
+            where: { userId }
+        });
+        if (!student) {
+            return res.status(404).json({
+                message: "Student record not found"
+            });
+        }
         const { reason, outTime, inTime, date } = req.body;
         const gatePass = await prisma_1.prisma.gatePass.create({
             data: {
@@ -532,7 +782,9 @@ const applyGatePass = async (req, res) => {
     }
     catch (error) {
         console.error("Gate Pass Application Error:", error);
-        res.status(500).json({ message: "Failed to apply for gate pass" });
+        res.status(500).json({
+            message: "Failed to apply for gate pass"
+        });
     }
 };
 exports.applyGatePass = applyGatePass;
@@ -540,43 +792,66 @@ exports.applyGatePass = applyGatePass;
 const getMyGatePasses = async (req, res) => {
     try {
         const userId = req.user?.id;
-        const student = await prisma_1.prisma.student.findUnique({ where: { userId } });
+        if (!userId) {
+            return res.status(401).json({
+                message: "Unauthorized"
+            });
+        }
+        const student = await prisma_1.prisma.student.findUnique({
+            where: { userId }
+        });
+        if (!student) {
+            return res.status(404).json({
+                message: "Student record not found"
+            });
+        }
         const history = await prisma_1.prisma.gatePass.findMany({
-            where: { studentId: student?.id },
+            where: {
+                studentId: student.id
+            },
             include: {
                 admin: {
                     select: { fullName: true }
                 }
             },
-            orderBy: { createdAt: 'desc' },
+            orderBy: {
+                createdAt: 'desc'
+            },
             take: 20
         });
         res.json(history);
     }
     catch (error) {
         console.error("Fetch GatePass History Error:", error);
-        res.status(500).json({ message: "Error fetching gate pass history" });
+        res.status(500).json({
+            message: "Error fetching gate pass history"
+        });
     }
 };
 exports.getMyGatePasses = getMyGatePasses;
-// --- 19. ADMIN: GET ALL GATE PASSES (UPDATED for Avatars) ---
+// --- 19. ADMIN: GET ALL GATE PASSES ---
 const getAllGatePasses = async (req, res) => {
     try {
         const requests = await prisma_1.prisma.gatePass.findMany({
             include: {
                 student: {
                     include: {
-                        class: { select: { name: true } },
-                        user: { select: { avatar: true } }
+                        class: {
+                            select: { name: true }
+                        },
+                        user: {
+                            select: { avatar: true }
+                        }
                     }
                 },
                 admin: {
                     select: { fullName: true }
                 }
             },
-            orderBy: { createdAt: 'desc' }
+            orderBy: {
+                createdAt: 'desc'
+            }
         });
-        // Delivering flattened list with Cloudinary URLs
         const formatted = requests.map(r => ({
             ...r,
             studentAvatar: r.student.user?.avatar,
@@ -587,7 +862,9 @@ const getAllGatePasses = async (req, res) => {
         res.json(formatted);
     }
     catch (error) {
-        res.status(500).json({ message: "Failed to fetch gate pass requests" });
+        res.status(500).json({
+            message: "Failed to fetch gate pass requests"
+        });
     }
 };
 exports.getAllGatePasses = getAllGatePasses;
@@ -597,22 +874,105 @@ const updateGatePassStatus = async (req, res) => {
         const { id } = req.params;
         const { status } = req.body;
         const wardenUserId = req.user?.id;
-        const adminProfile = await prisma_1.prisma.admin.findUnique({ where: { userId: wardenUserId } });
+        if (!wardenUserId) {
+            return res.status(401).json({
+                message: "Unauthorized"
+            });
+        }
+        const adminProfile = await prisma_1.prisma.admin.findUnique({
+            where: {
+                userId: wardenUserId
+            }
+        });
         const updated = await prisma_1.prisma.gatePass.update({
             where: { id },
             data: {
                 status,
-                adminId: status === 'APPROVED' ? adminProfile?.id : null
+                adminId: status === 'APPROVED'
+                    ? adminProfile?.id
+                    : null
             },
             include: {
-                admin: { select: { fullName: true } }
+                admin: {
+                    select: { fullName: true }
+                }
             }
         });
-        res.json({ message: `Gate pass status updated to ${status}`, updated });
+        res.json({
+            message: `Gate pass status updated to ${status}`,
+            updated
+        });
     }
     catch (error) {
         console.error("Update GatePass Status Error:", error);
-        res.status(500).json({ message: "Failed to update gate pass status" });
+        res.status(500).json({
+            message: "Failed to update gate pass status"
+        });
     }
 };
 exports.updateGatePassStatus = updateGatePassStatus;
+// --- 21. DELETE HOSTEL BLOCK ---
+const deleteHostel = async (req, res) => {
+    try {
+        const { hostelId } = req.params;
+        // Validate MongoDB ObjectId
+        if (!hostelId || !/^[a-fA-F0-9]{24}$/.test(hostelId)) {
+            return res.status(400).json({
+                message: "Invalid hostel ID."
+            });
+        }
+        // Check hostel existence
+        const hostel = await prisma_1.prisma.hostel.findUnique({
+            where: {
+                id: hostelId
+            },
+            include: {
+                _count: {
+                    select: {
+                        rooms: true
+                    }
+                }
+            }
+        });
+        if (!hostel) {
+            return res.status(404).json({
+                message: "Hostel block not found."
+            });
+        }
+        // Prevent deletion when rooms exist
+        if (hostel._count.rooms > 0) {
+            return res.status(400).json({
+                message: `Cannot delete ${hostel.name}. Please delete all ${hostel._count.rooms} rooms first.`,
+                remainingRooms: hostel._count.rooms,
+                canDeleteHostel: false
+            });
+        }
+        // Delete only an empty hostel block
+        const deleted = await prisma_1.prisma.hostel.deleteMany({
+            where: {
+                id: hostelId,
+                rooms: {
+                    none: {}
+                }
+            }
+        });
+        if (deleted.count === 0) {
+            return res.status(409).json({
+                message: "Hostel block no longer exists or contains rooms."
+            });
+        }
+        return res.status(200).json({
+            message: `${hostel.name} deleted successfully.`,
+            hostelId,
+            deletedHostelId: hostelId,
+            deleted: true
+        });
+    }
+    catch (error) {
+        console.error("Delete Hostel Error:", error);
+        return res.status(500).json({
+            message: "Failed to delete hostel block."
+        });
+    }
+};
+exports.deleteHostel = deleteHostel;

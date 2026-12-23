@@ -1,10 +1,9 @@
-// client/src/pages/librarian/LoanManager.tsx
-
 import React, {
     useState,
     useEffect,
     useCallback,
-    useRef
+    useRef,
+    useMemo
 } from 'react';
 
 import {
@@ -14,11 +13,13 @@ import {
 } from 'react-icons/fa';
 
 import Skeleton from '@mui/material/Skeleton';
+import Autocomplete from '@mui/material/Autocomplete';
+import TextField from '@mui/material/TextField';
 import { type AlertColor } from '@mui/material/Alert';
 
 import FeedbackAlert from '../../components/common/FeedbackAlert';
 import { DeleteModal } from '../../components/common/DeleteModal';
-import CustomSelect from '../../components/common/CustomSelect';
+import CustomDateTimePicker from '../../components/common/CustomDateTimePicker';
 
 import './LoanManager.scss';
 
@@ -28,6 +29,13 @@ type LoanStatus = 'ISSUED' | 'RETURNED' | 'OVERDUE';
 
 interface Book {
     id: string;
+    title: string;
+    available: number;
+}
+
+interface BookOption {
+    value: string;
+    label: string;
     title: string;
     available: number;
 }
@@ -75,26 +83,51 @@ const INITIAL_ISSUE_DATA: IssueData = {
     dueDate: ''
 };
 
+// --- CONVERT DATE TO LOCAL DATE STRING ---
+
+const dateToString = (date: Date): string => {
+
+    if (Number.isNaN(date.getTime())) {
+        return '';
+    }
+
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+
+    return `${year}-${month}-${day}`;
+};
+
+// --- CONVERT STRING TO DATE ---
+
+const stringToDate = (value: string): Date | null => {
+
+    if (!value) {
+        return null;
+    }
+
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(value)
+        ? new Date(`${value}T00:00:00`)
+        : new Date(value);
+
+    return Number.isNaN(date.getTime())
+        ? null
+        : date;
+};
+
 // --- GET CURRENT LOCAL DATE ---
 
 const getTodayDate = (): string => {
-    const today = new Date();
-
-    const year = today.getFullYear();
-    const month = String(today.getMonth() + 1).padStart(2, '0');
-    const day = String(today.getDate()).padStart(2, '0');
-
-    return `${year}-${month}-${day}`;
+    return dateToString(new Date());
 };
 
 // --- FORMAT DATE ---
 
 const formatDate = (date: string): string => {
-    const parsedDate = /^\d{4}-\d{2}-\d{2}$/.test(date)
-        ? new Date(`${date}T00:00:00`)
-        : new Date(date);
 
-    if (Number.isNaN(parsedDate.getTime())) {
+    const parsedDate = stringToDate(date);
+
+    if (!parsedDate) {
         return 'N/A';
     }
 
@@ -177,6 +210,10 @@ const LoanManager: React.FC = () => {
     const [fetchError, setFetchError] = useState('');
     const [isProcessing, setIsProcessing] = useState(false);
 
+    // --- BOOK SEARCH STATE ---
+
+    const [bookSearch, setBookSearch] = useState('');
+
     const [alertInfo, setAlertInfo] = useState<AlertInfo>({
         show: false,
         type: 'success',
@@ -200,6 +237,13 @@ const LoanManager: React.FC = () => {
     >(null);
 
     const processingRef = useRef(false);
+
+    // --- FORM DISABLED STATE ---
+
+    const isFormDisabled =
+        isProcessing ||
+        loading ||
+        Boolean(fetchError);
 
     // --- SHOW FEEDBACK ALERT ---
 
@@ -249,11 +293,14 @@ const LoanManager: React.FC = () => {
     // --- CLEANUP ALERT TIMER ---
 
     useEffect(() => {
+
         return () => {
+
             if (alertTimer.current) {
                 clearTimeout(alertTimer.current);
             }
         };
+
     }, []);
 
     // --- FETCH BOOKS AND LOANS ---
@@ -328,27 +375,6 @@ const LoanManager: React.FC = () => {
             setLoans(loansData);
             setBooks(booksData);
 
-            // Reset selected book if it is no longer available.
-
-            setIssueData(prev => {
-
-                if (
-                    prev.bookId &&
-                    !booksData.some(
-                        (book: Book) =>
-                            book.id === prev.bookId &&
-                            book.available > 0
-                    )
-                ) {
-                    return {
-                        ...prev,
-                        bookId: ''
-                    };
-                }
-
-                return prev;
-            });
-
         } catch (error) {
 
             if (signal?.aborted) return;
@@ -388,23 +414,168 @@ const LoanManager: React.FC = () => {
 
     }, [fetchData]);
 
-    // --- CUSTOM SELECT BOOK OPTIONS ---
-    // Only available books can be selected.
+    // --- SEARCHABLE BOOK OPTIONS ---
 
-    const bookOptions = books
-        .filter(book => book.available > 0)
-        .map(book => ({
-            value: book.id,
-            label: `${book.title} (${book.available})`
+    const bookOptions = useMemo<BookOption[]>(() => {
+
+        return books
+            .filter(book => book.available > 0)
+            .map(book => ({
+                value: book.id,
+                label: `${book.title} (${book.available})`,
+                title: book.title,
+                available: book.available
+            }));
+
+    }, [books]);
+
+    // --- CURRENTLY SELECTED BOOK ---
+
+    const selectedBookOption = useMemo(() => {
+
+        return bookOptions.find(
+            book => book.value === issueData.bookId
+        ) || null;
+
+    }, [bookOptions, issueData.bookId]);
+
+    // --- RESET INVALID SELECTED BOOK ---
+
+    useEffect(() => {
+
+        if (issueData.bookId && !selectedBookOption) {
+
+            setIssueData(prev => ({
+                ...prev,
+                bookId: ''
+            }));
+
+            setBookSearch('');
+        }
+
+    }, [issueData.bookId, selectedBookOption]);
+
+    // --- FILTER BOOKS BY SEARCH TEXT ---
+
+    const filterBookOptions = (
+        options: BookOption[],
+        inputValue: string
+    ): BookOption[] => {
+
+        const searchTerm = inputValue
+            .trim()
+            .toLowerCase();
+
+        if (!searchTerm) {
+            return options;
+        }
+
+        const searchWords = searchTerm.split(/\s+/);
+
+        return options
+            .filter(option => {
+
+                const bookTitle = option.title.toLowerCase();
+                const bookLabel = option.label.toLowerCase();
+
+                return searchWords.every(word =>
+                    bookTitle.includes(word) ||
+                    bookLabel.includes(word)
+                );
+
+            })
+            .sort((first, second) => {
+
+                const firstTitle = first.title.toLowerCase();
+                const secondTitle = second.title.toLowerCase();
+
+                const firstExact = firstTitle === searchTerm;
+                const secondExact = secondTitle === searchTerm;
+
+                if (firstExact !== secondExact) {
+                    return firstExact ? -1 : 1;
+                }
+
+                const firstStarts =
+                    firstTitle.startsWith(searchTerm);
+
+                const secondStarts =
+                    secondTitle.startsWith(searchTerm);
+
+                if (firstStarts !== secondStarts) {
+                    return firstStarts ? -1 : 1;
+                }
+
+                return firstTitle.localeCompare(secondTitle);
+
+            });
+    };
+
+    // --- HANDLE BOOK SELECTION ---
+
+    const handleBookSelection = (
+        selectedBook: BookOption | null
+    ) => {
+
+        setIssueData(prev => ({
+            ...prev,
+            bookId: selectedBook?.value || ''
         }));
+
+        setBookSearch(selectedBook?.label || '');
+    };
+
+    // --- HANDLE CUSTOM DATE PICKER ---
+
+    const handleDueDateChange = (
+        selectedDate: Date | null
+    ) => {
+
+        if (processingRef.current) return;
+
+        if (
+            !selectedDate ||
+            Number.isNaN(selectedDate.getTime())
+        ) {
+
+            setIssueData(prev => ({
+                ...prev,
+                dueDate: ''
+            }));
+
+            return;
+        }
+
+        const formattedDate = dateToString(selectedDate);
+
+        // Prevent selecting a past due date.
+
+        if (formattedDate < getTodayDate()) {
+
+            showAlert(
+                'warning',
+                'Due date cannot be in the past.'
+            );
+
+            setIssueData(prev => ({
+                ...prev,
+                dueDate: ''
+            }));
+
+            return;
+        }
+
+        setIssueData(prev => ({
+            ...prev,
+            dueDate: formattedDate
+        }));
+    };
 
     // --- ISSUE BOOK ---
 
     const handleIssue = async () => {
 
         if (processingRef.current) return;
-
-        // Validate authentication.
 
         if (!token) {
 
@@ -434,11 +605,14 @@ const LoanManager: React.FC = () => {
 
         // Validate due date.
 
-        if (issueData.dueDate < getTodayDate()) {
+        if (
+            !stringToDate(issueData.dueDate) ||
+            issueData.dueDate < getTodayDate()
+        ) {
 
             showAlert(
                 'warning',
-                'Due date cannot be in the past.'
+                'Please select a valid due date. Due date cannot be in the past.'
             );
 
             return;
@@ -498,11 +672,13 @@ const LoanManager: React.FC = () => {
                 'Book Issued Successfully'
             );
 
-            // Reset issue form.
+            // Reset book, student ID and due date.
 
             setIssueData({
                 ...INITIAL_ISSUE_DATA
             });
+
+            setBookSearch('');
 
             // Refresh books and loans.
 
@@ -560,8 +736,6 @@ const LoanManager: React.FC = () => {
         const loanId = confirmReturnModal.loanId;
 
         if (!loanId) return;
-
-        // Validate authentication.
 
         if (!token) {
 
@@ -640,8 +814,6 @@ const LoanManager: React.FC = () => {
                 'Book marked as returned successfully.'
             );
 
-            // Close return confirmation modal.
-
             setConfirmReturnModal({
                 show: false,
                 loanId: null
@@ -688,16 +860,15 @@ const LoanManager: React.FC = () => {
         const today = new Date();
         today.setHours(0, 0, 0, 0);
 
-        const due = /^\d{4}-\d{2}-\d{2}$/.test(dueDate)
-            ? new Date(`${dueDate}T00:00:00`)
-            : new Date(dueDate);
+        const due = stringToDate(dueDate);
+
+        if (!due) {
+            return 'issued';
+        }
 
         due.setHours(0, 0, 0, 0);
 
-        if (
-            !Number.isNaN(due.getTime()) &&
-            due < today
-        ) {
+        if (due < today) {
             return 'overdue';
         }
 
@@ -746,59 +917,171 @@ const LoanManager: React.FC = () => {
 
                 <div className="issue-form">
 
-                    {/* --- CUSTOM SELECT BOOK --- */}
+                    {/* --- SEARCHABLE BOOK DROPDOWN --- */}
 
-                    <CustomSelect
-                        label="Book"
-                        placeholder="Select Book..."
-                        options={bookOptions}
-                        value={issueData.bookId}
-                        onChange={e =>
-                            setIssueData(prev => ({
-                                ...prev,
-                                bookId: String(e.target.value)
-                            }))
-                        }
-                        width="100%"
-                        disabled={
-                            isProcessing ||
-                            loading ||
-                            Boolean(fetchError)
-                        }
-                        required
-                    />
+                    <div className="issue-field">
+
+                        <label
+                            className="issue-label"
+                            htmlFor="loan-book"
+                        >
+                            Book <span>*</span>
+                        </label>
+
+                        <Autocomplete<BookOption>
+                            id="loan-book"
+                            className="book-autocomplete"
+
+                            options={bookOptions}
+
+                            value={selectedBookOption}
+
+                            inputValue={bookSearch}
+
+                            getOptionLabel={option => option.label}
+
+                            isOptionEqualToValue={(option, value) =>
+                                option.value === value.value
+                            }
+
+                            onChange={(_, selectedBook) => {
+                                handleBookSelection(selectedBook);
+                            }}
+
+                            onInputChange={(_, newInputValue, reason) => {
+
+                                if (reason === 'input') {
+
+                                    setBookSearch(newInputValue);
+
+                                    if (issueData.bookId) {
+
+                                        setIssueData(prev => ({
+                                            ...prev,
+                                            bookId: ''
+                                        }));
+                                    }
+
+                                } else if (reason === 'clear') {
+
+                                    handleBookSelection(null);
+                                }
+                            }}
+
+                            filterOptions={(options, { inputValue }) =>
+                                filterBookOptions(options, inputValue)
+                            }
+
+                            disabled={isFormDisabled}
+
+                            loading={loading}
+
+                            loadingText="Loading books..."
+
+                            noOptionsText="No matching books found"
+
+                            autoHighlight
+                            openOnFocus
+                            selectOnFocus
+                            clearOnEscape
+                            clearOnBlur={false}
+                            fullWidth
+
+                            renderInput={params => (
+
+                                <TextField
+                                    {...params}
+                                    placeholder="Search book name..."
+                                    size="small"
+                                    required
+                                />
+
+                            )}
+
+                            renderOption={(props, option) => {
+
+                                const {
+                                    key,
+                                    ...optionProps
+                                } = props;
+
+                                return (
+
+                                    <li
+                                        key={option.value}
+                                        {...optionProps}
+                                    >
+
+                                        <div className="book-option">
+
+                                            <span className="book-option-title">
+                                                {option.title}
+                                            </span>
+
+                                            <span className="book-option-stock">
+                                                {option.available} available
+                                            </span>
+
+                                        </div>
+
+                                    </li>
+
+                                );
+                            }}
+
+                            slotProps={{
+                                paper: {
+                                    className: 'book-autocomplete-paper'
+                                }
+                            }}
+                        />
+
+                    </div>
 
                     {/* --- STUDENT ADMISSION NUMBER --- */}
 
-                    <input
-                        type="text"
-                        placeholder="Student ID (Adm No)"
-                        aria-label="Student admission number"
-                        value={issueData.admissionNo}
-                        onChange={e =>
-                            setIssueData(prev => ({
-                                ...prev,
-                                admissionNo: e.target.value
-                            }))
-                        }
-                        disabled={isProcessing}
-                    />
+                    <div className="issue-field">
 
-                    {/* --- DUE DATE --- */}
+                        <label
+                            className="issue-label"
+                            htmlFor="loan-student-id"
+                        >
+                            Student ID <span>*</span>
+                        </label>
 
-                    <input
-                        type="date"
-                        aria-label="Book due date"
-                        min={getTodayDate()}
-                        value={issueData.dueDate}
-                        onChange={e =>
-                            setIssueData(prev => ({
-                                ...prev,
-                                dueDate: e.target.value
-                            }))
-                        }
-                        disabled={isProcessing}
-                    />
+                        <input
+                            id="loan-student-id"
+                            type="text"
+                            placeholder="Student ID (Adm No)"
+                            value={issueData.admissionNo}
+                            onChange={e =>
+                                setIssueData(prev => ({
+                                    ...prev,
+                                    admissionNo: e.target.value
+                                }))
+                            }
+                            disabled={isFormDisabled}
+                            required
+                        />
+
+                    </div>
+
+                    {/* --- CUSTOM DATE TIME PICKER --- */}
+
+                    <fieldset
+                        className="due-date-picker"
+                        disabled={isFormDisabled}
+                    >
+
+                        <CustomDateTimePicker
+                            label="Due Date"
+                            type="date"
+                            value={stringToDate(issueData.dueDate)}
+                            onChange={handleDueDateChange}
+                            required
+                        />
+
+                    </fieldset>
 
                     {/* --- ISSUE BOOK BUTTON --- */}
 
@@ -806,11 +1089,7 @@ const LoanManager: React.FC = () => {
                         type="button"
                         className="btn-issue"
                         onClick={handleIssue}
-                        disabled={
-                            isProcessing ||
-                            loading ||
-                            Boolean(fetchError)
-                        }
+                        disabled={isFormDisabled}
                     >
                         {isProcessing
                             ? 'Processing...'

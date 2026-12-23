@@ -1,5 +1,3 @@
-// client/src/pages/librarian/LoanManager.scss
-
 .loan-page {
     max-width: 1200px;
     margin: 0 auto;
@@ -9,6 +7,7 @@
     width: 100%;
 
     // --- Header & Issue Form ---
+
     .page-header {
         display: flex;
         flex-direction: column;
@@ -18,8 +17,10 @@
         border-radius: 12px;
         border: 1px solid var(--card-border-color);
         box-shadow: var(--box-shadow-1);
+        box-sizing: border-box;
 
         .header-content {
+
             h2 {
                 display: flex;
                 align-items: center;
@@ -34,73 +35,542 @@
             }
         }
 
-        // Form Container
-        .issue-form {
-            display: flex;
-            gap: 1rem;
-            align-items: center;
-            flex-wrap: wrap;
-            width: 100%;
+        // =====================================
+        // ISSUE FORM CONTAINER
+        // =====================================
 
-            select,
-            input {
-                flex: 1;
-                min-width: 200px;
-                padding: 0.8rem 1rem;
+        .issue-form {
+            --loan-input-height: 44px;
+            --loan-label-height: 18px;
+            --loan-label-gap: 8px;
+
+            display: grid;
+
+            grid-template-columns:
+                minmax(0, 1.4fr)
+                minmax(0, 1.1fr)
+                minmax(0, 1fr)
+                auto;
+
+            align-items: end;
+            gap: 1rem;
+            width: 100%;
+            box-sizing: border-box;
+
+            // --- Common Field Wrapper ---
+
+            .issue-field {
+                display: flex;
+                flex-direction: column;
+                justify-content: flex-end;
+                gap: var(--loan-label-gap);
+                width: 100%;
+                min-width: 0;
+                padding: 0;
+                margin: 0;
+                box-sizing: border-box;
+            }
+
+            // --- Common Input Label ---
+
+            .issue-label {
+                display: block;
+                font-size: 0.75rem;
+                font-weight: 700;
+                line-height: var(--loan-label-height);
+                letter-spacing: 0.5px;
+                text-transform: uppercase;
+                color: var(--form-label-color);
+                padding: 0;
+                margin: 0;
+
+                span {
+                    color: #cf222e;
+                    margin-left: 2px;
+                }
+            }
+
+            // =====================================
+            // NATIVE INPUT FIELDS
+            // =====================================
+
+            > select,
+            > input,
+            .issue-field > input {
+                width: 100%;
+                min-width: 0;
+                height: var(--loan-input-height);
+                min-height: var(--loan-input-height);
+                padding: 0 1rem;
+                margin: 0;
                 border-radius: 8px;
                 border: 1px solid var(--border-light-color);
                 background: var(--bg-secondary-color);
                 color: var(--font-color);
                 font-size: 0.95rem;
                 outline: none;
+                box-sizing: border-box;
                 transition: border-color 0.2s;
+
+                &::placeholder {
+                    color: var(--form-placeholder-text-color);
+                    opacity: 1;
+                }
 
                 &:focus {
                     border-color: var(--primary-color);
                 }
+
+                &:disabled {
+                    opacity: 0.6;
+                    cursor: not-allowed;
+                }
             }
 
+            // =====================================
+            // SEARCHABLE BOOK AUTOCOMPLETE
+            // =====================================
+
+            .book-autocomplete {
+                width: 100%;
+                min-width: 0;
+                margin: 0;
+                padding: 0;
+                box-sizing: border-box;
+
+                .MuiFormControl-root {
+                    width: 100%;
+                    min-width: 0;
+                    margin: 0;
+                    padding: 0;
+                    box-sizing: border-box;
+                }
+
+                // --- Input Container ---
+
+                .MuiOutlinedInput-root {
+                    display: flex;
+                    align-items: center;
+                    min-height: var(--loan-input-height);
+                    height: var(--loan-input-height);
+                    width: 100%;
+                    padding: 0 12px;
+                    margin: 0;
+                    border-radius: 8px;
+                    box-sizing: border-box;
+                    background: var(--bg-secondary-color);
+                    color: var(--font-color);
+                    font-size: 0.95rem;
+                    transition: border-color 0.2s;
+
+                    .MuiOutlinedInput-notchedOutline {
+                        border-color: var(--border-light-color);
+                    }
+
+                    &:hover {
+
+                        .MuiOutlinedInput-notchedOutline {
+                            border-color: var(--primary-color);
+                        }
+                    }
+
+                    &.Mui-focused {
+
+                        .MuiOutlinedInput-notchedOutline {
+                            border-color: var(--primary-color);
+                            border-width: 1px;
+                        }
+                    }
+
+                    &.Mui-disabled {
+                        opacity: 0.6;
+
+                        .MuiOutlinedInput-notchedOutline {
+                            border-color: var(--border-light-color);
+                        }
+                    }
+                }
+
+                // --- Search Input ---
+
+                .MuiAutocomplete-input {
+                    min-width: 0;
+                    width: 0;
+                    height: auto;
+                    padding: 10px 4px;
+                    margin: 0;
+                    border: none;
+                    border-radius: 0;
+                    background: transparent;
+                    box-shadow: none;
+                    color: var(--font-color);
+                    font-size: 0.95rem;
+                    box-sizing: content-box;
+                    outline: none;
+
+                    &::placeholder {
+                        color: var(--form-placeholder-text-color);
+                        opacity: 1;
+                    }
+
+                    &:focus {
+                        border: none;
+                        outline: none;
+                        box-shadow: none;
+                    }
+
+                    &.Mui-disabled {
+                        -webkit-text-fill-color:
+                            var(--disabled-text-color);
+                    }
+                }
+
+                // --- Input Label ---
+
+                .MuiInputLabel-root {
+                    color: var(--form-label-color);
+                    font-size: 0.95rem;
+
+                    &.Mui-focused {
+                        color: var(--primary-color);
+                    }
+
+                    &.Mui-disabled {
+                        color: var(--disabled-text-color);
+                    }
+                }
+
+                // --- Dropdown & Clear Icons ---
+
+                .MuiAutocomplete-popupIndicator,
+                .MuiAutocomplete-clearIndicator {
+                    color: var(--text-muted-color);
+
+                    &:hover {
+                        background:
+                            var(--dashboard-header-icon-bg-color);
+                    }
+                }
+
+                .MuiAutocomplete-endAdornment {
+                    right: 8px;
+                    top: 50%;
+                    transform: translateY(-50%);
+                }
+
+                .MuiSvgIcon-root {
+                    color: var(--text-muted-color);
+                }
+            }
+
+            // =====================================
+            // CUSTOM DATE TIME PICKER
+            // =====================================
+
+            .due-date-picker {
+                display: flex;
+                flex-direction: column;
+                justify-content: flex-end;
+                align-items: stretch;
+                align-self: end;
+
+                width: 100%;
+                min-width: 0;
+
+                padding: 0;
+                margin: 0;
+
+                border: none;
+                outline: none;
+                box-sizing: border-box;
+
+                // --- Date Picker Wrapper ---
+
+                > div {
+                    display: flex;
+                    flex-direction: column;
+                    width: 100%;
+                    min-width: 0;
+                    margin: 0;
+                    padding: 0;
+                    box-sizing: border-box;
+                }
+
+                // --- External Date Picker Label ---
+
+                label:not(.MuiInputLabel-root) {
+                    display: block;
+                    font-size: 0.75rem;
+                    font-weight: 700;
+                    line-height: var(--loan-label-height);
+                    letter-spacing: 0.5px;
+                    text-transform: uppercase;
+                    color: var(--form-label-color);
+                    padding: 0;
+                    margin: 0 0 var(--loan-label-gap);
+                }
+
+                // --- Date Picker Form Control ---
+
+                .MuiFormControl-root,
+                .MuiPickersTextField-root {
+                    width: 100%;
+                    min-width: 0;
+                    padding: 0;
+                    margin: 0;
+                    box-sizing: border-box;
+                }
+
+                // --- Date Picker Input Container ---
+
+                .MuiOutlinedInput-root,
+                .MuiPickersOutlinedInput-root {
+                    display: flex;
+                    align-items: center;
+                    height: var(--loan-input-height);
+                    min-height: var(--loan-input-height);
+                    width: 100%;
+                    margin: 0;
+                    border-radius: 8px;
+                    box-sizing: border-box;
+                    background: var(--bg-secondary-color);
+                    color: var(--font-color);
+                    font-size: 0.95rem;
+                    transition: border-color 0.2s;
+
+                    .MuiOutlinedInput-notchedOutline,
+                    .MuiPickersOutlinedInput-notchedOutline {
+                        border-color: var(--border-light-color);
+                    }
+
+                    &:hover {
+
+                        .MuiOutlinedInput-notchedOutline,
+                        .MuiPickersOutlinedInput-notchedOutline {
+                            border-color: var(--primary-color);
+                        }
+                    }
+
+                    &.Mui-focused {
+
+                        .MuiOutlinedInput-notchedOutline,
+                        .MuiPickersOutlinedInput-notchedOutline {
+                            border-color: var(--primary-color);
+                            border-width: 1px;
+                        }
+                    }
+
+                    &.Mui-error {
+
+                        .MuiOutlinedInput-notchedOutline,
+                        .MuiPickersOutlinedInput-notchedOutline {
+                            border-color: #cf222e;
+                        }
+                    }
+
+                    &.Mui-disabled {
+
+                        .MuiOutlinedInput-notchedOutline,
+                        .MuiPickersOutlinedInput-notchedOutline {
+                            border-color: var(--border-light-color);
+                        }
+                    }
+                }
+
+                // --- Date Picker Input ---
+
+                .MuiOutlinedInput-input {
+                    min-width: 0;
+                    height: auto;
+                    padding: 10px 14px;
+                    margin: 0;
+                    border: none;
+                    border-radius: 0;
+                    background: transparent;
+                    color: var(--font-color);
+                    font-size: 0.95rem;
+                    box-shadow: none;
+                    box-sizing: border-box;
+                    outline: none;
+
+                    &::placeholder {
+                        color: var(--form-placeholder-text-color);
+                        opacity: 1;
+                    }
+
+                    &:focus {
+                        border: none;
+                        outline: none;
+                        box-shadow: none;
+                    }
+
+                    &.Mui-disabled {
+                        -webkit-text-fill-color:
+                            var(--disabled-text-color);
+                    }
+                }
+
+                // --- MUI Date Picker Sections ---
+
+                .MuiPickersSectionList-root {
+                    min-width: 0;
+                    padding: 10px 0;
+                    color: var(--font-color);
+                    font-size: 0.95rem;
+                    box-sizing: border-box;
+                }
+
+                .MuiPickersSectionList-sectionContent {
+                    color: var(--font-color);
+                }
+
+                .MuiPickersSectionList-sectionSeparator {
+                    color: var(--text-muted-color);
+                }
+
+                // --- Date Picker Label ---
+
+                .MuiInputLabel-root {
+                    color: var(--form-label-color);
+                    font-size: 0.95rem;
+
+                    &.Mui-focused {
+                        color: var(--primary-color);
+                    }
+
+                    &.Mui-disabled {
+                        color: var(--disabled-text-color);
+                    }
+
+                    &.Mui-error {
+                        color: #cf222e;
+                    }
+                }
+
+                // --- Calendar Icon ---
+
+                .MuiInputAdornment-root {
+                    margin-left: 4px;
+                }
+
+                .MuiIconButton-root {
+                    color: var(--text-muted-color);
+                    padding: 6px;
+
+                    &:hover {
+                        color: var(--primary-color);
+                        background:
+                            var(--dashboard-header-icon-bg-color);
+                    }
+
+                    &.Mui-disabled {
+                        color: var(--disabled-text-color);
+                    }
+                }
+
+                .MuiSvgIcon-root {
+                    font-size: 1.2rem;
+                }
+
+                // --- Disabled Date Picker ---
+
+                &:disabled {
+                    opacity: 0.6;
+                    cursor: not-allowed;
+                    pointer-events: none;
+                }
+            }
+
+            // =====================================
+            // ISSUE BOOK BUTTON
+            // =====================================
+
             .btn-issue {
-                padding: 0.8rem 1.5rem;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                align-self: end;
+
+                height: var(--loan-input-height);
+                min-height: var(--loan-input-height);
+
+                padding: 0 1.5rem;
+                margin: 0;
+
                 background: var(--primary-color);
                 color: white;
                 border: none;
                 border-radius: 8px;
                 font-weight: 600;
+                font-size: 0.9rem;
                 cursor: pointer;
                 transition: background 0.2s;
                 white-space: nowrap;
+                box-sizing: border-box;
 
-                &:hover {
+                &:hover:not(:disabled) {
                     background: var(--btn-primary-hover-bg);
+                }
+
+                &:disabled {
+                    opacity: 0.6;
+                    cursor: not-allowed;
                 }
             }
 
-            // --- MOBILE FORM STYLES ---
-            @media (max-width: 768px) {
-                flex-direction: column;
-                align-items: stretch; // Full width inputs
-                gap: 1rem;
+            // =====================================
+            // TABLET FORM LAYOUT
+            // =====================================
 
-                select,
-                input,
+            @media (max-width: 1100px) {
+
+                grid-template-columns:
+                    repeat(2, minmax(0, 1fr));
+
                 .btn-issue {
                     width: 100%;
-                    min-width: 0; // Reset min-width
+                }
+            }
+
+            // =====================================
+            // MOBILE FORM LAYOUT
+            // =====================================
+
+            @media (max-width: 768px) {
+
+                grid-template-columns: minmax(0, 1fr);
+                align-items: stretch;
+                gap: 1rem;
+
+                > select,
+                > input,
+                .issue-field,
+                .book-autocomplete,
+                .due-date-picker,
+                .btn-issue {
+                    width: 100%;
+                    min-width: 0;
                 }
             }
         }
     }
 
-    // --- Grid Layout ---
+    // =====================================
+    // LOANS GRID
+    // =====================================
+
     .loans-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+        grid-template-columns: repeat(
+            auto-fill,
+            minmax(320px, 1fr)
+        );
         gap: 1.5rem;
 
-        // Mobile: 1 Column
+        // --- Mobile: 1 Column ---
+
         @media (max-width: 600px) {
-            grid-template-columns: 1fr;
+            grid-template-columns: minmax(0, 1fr);
         }
 
         .loan-card {
@@ -115,7 +585,8 @@
             position: relative;
             overflow: hidden;
 
-            // Status Borders
+            // --- Status Borders ---
+
             border-left: 4px solid var(--border-light-color);
 
             &.issued {
@@ -137,6 +608,7 @@
             }
 
             .card-content {
+
                 h3 {
                     margin: 0 0 0.5rem;
                     font-size: 1.1rem;
@@ -212,10 +684,15 @@
                     gap: 6px;
                     transition: all 0.2s;
 
-                    &:hover {
+                    &:hover:not(:disabled) {
                         background: var(--bg-secondary-color);
                         color: var(--primary-color);
                         border-color: var(--primary-color);
+                    }
+
+                    &:disabled {
+                        opacity: 0.6;
+                        cursor: not-allowed;
                     }
                 }
             }
@@ -230,5 +707,116 @@
             border: 1px dashed var(--card-border-color);
             color: var(--text-muted-color);
         }
+    }
+}
+
+// =============================================
+// BOOK AUTOCOMPLETE DROPDOWN MENU
+// Outside .loan-page because MUI uses a portal.
+// =============================================
+
+.book-autocomplete-paper.MuiPaper-root {
+    background: var(--dropdown-content-bg);
+    color: var(--font-color);
+    border: 1px solid var(--dropdown-content-border);
+    border-radius: 8px;
+    box-shadow: var(--dropdown-box-shadow);
+    margin-top: 6px;
+    overflow: hidden;
+
+    // --- Dropdown List ---
+
+    .MuiAutocomplete-listbox {
+        padding: 6px;
+        max-height: 280px;
+        background: var(--dropdown-content-bg);
+
+        // --- Scrollbar ---
+
+        &::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        &::-webkit-scrollbar-track {
+            background: var(--scrollbar-track-bg);
+        }
+
+        &::-webkit-scrollbar-thumb {
+            background: var(--scrollbar-thumb-bg);
+            border-radius: 6px;
+
+            &:hover {
+                background: var(--scrollbar-thumb-hover-bg);
+            }
+        }
+
+        // --- Dropdown Options ---
+
+        .MuiAutocomplete-option {
+            display: flex;
+            align-items: center;
+            min-height: 48px;
+            padding: 10px 12px;
+            border-radius: 6px;
+            color: var(--font-color);
+            cursor: pointer;
+            transition: background-color 0.15s;
+
+            &:hover,
+            &.Mui-focused,
+            &.Mui-focusVisible {
+                background: var(--bg-secondary-color);
+            }
+
+            &[aria-selected="true"] {
+                background: var(--card-bg-primary);
+                color: var(--font-color);
+            }
+
+            &[aria-selected="true"].Mui-focused {
+                background: var(--card-bg-primary);
+            }
+
+            // --- Book Option Content ---
+
+            .book-option {
+                display: flex;
+                flex-direction: column;
+                gap: 4px;
+                width: 100%;
+                min-width: 0;
+
+                .book-option-title {
+                    color: var(--font-color);
+                    font-size: 0.9rem;
+                    font-weight: 500;
+                    overflow-wrap: anywhere;
+                }
+
+                .book-option-stock {
+                    color: var(--toast-success-text);
+                    font-size: 0.75rem;
+                    font-weight: 500;
+                }
+            }
+        }
+    }
+
+    // --- Empty Search Results ---
+
+    .MuiAutocomplete-noOptions {
+        color: var(--text-muted-color);
+        padding: 16px;
+        font-size: 0.9rem;
+        text-align: center;
+    }
+
+    // --- Loading State ---
+
+    .MuiAutocomplete-loading {
+        color: var(--text-muted-color);
+        padding: 16px;
+        font-size: 0.9rem;
+        text-align: center;
     }
 }
