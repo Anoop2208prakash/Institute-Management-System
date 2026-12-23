@@ -1,4 +1,5 @@
 // server/src/app.ts
+
 import express, { Application, Request, Response, NextFunction } from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
@@ -11,6 +12,7 @@ import staffRoutes from './routes/staffRoutes';
 import profileRoutes from './routes/profileRoutes';
 import studentRoutes from './routes/studentRoutes';
 import classRoutes from './routes/classRoutes';
+import batchRoutes from './routes/batchRoutes';
 import subjectRoutes from './routes/subjectRoutes';
 import semesterRoutes from './routes/semesterRoutes';
 import examRoutes from './routes/examRoutes';
@@ -34,6 +36,7 @@ dotenv.config();
 const app: Application = express();
 
 // --- MIDDLEWARES ---
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
@@ -41,7 +44,9 @@ const allowedOrigins = [
   'http://localhost:5173',
   'https://institute-management-system-beta.vercel.app',
   ...(process.env.CLIENT_URL
-    ? process.env.CLIENT_URL.split(',').map((url) => url.trim().replace(/\/$/, ''))
+    ? process.env.CLIENT_URL
+        .split(',')
+        .map((url) => url.trim().replace(/\/$/, ''))
     : []),
 ];
 
@@ -59,24 +64,50 @@ app.use(
         return callback(null, true);
       }
 
-      return callback(new Error(`Not allowed by CORS: ${origin}`));
+      return callback(
+        new Error(`Not allowed by CORS: ${origin}`)
+      );
     },
+
     credentials: true,
-    methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization'],
+
+    methods: [
+      'GET',
+      'POST',
+      'PUT',
+      'DELETE',
+      'PATCH',
+      'OPTIONS'
+    ],
+
+    allowedHeaders: [
+      'Content-Type',
+      'Authorization'
+    ],
   })
 );
 
-// Static Files
-app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
+// --- STATIC FILES ---
+
+app.use(
+  '/uploads',
+  express.static(
+    path.join(__dirname, '../uploads')
+  )
+);
 
 // --- REGISTER ROUTES ---
+
 app.use('/api/roles', roleRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/staff', staffRoutes);
 app.use('/api/profile', profileRoutes);
 app.use('/api/students', studentRoutes);
 app.use('/api/classes', classRoutes);
+
+// Academic Batch Routes
+app.use('/api/batches', batchRoutes);
+
 app.use('/api/subjects', subjectRoutes);
 app.use('/api/semesters', semesterRoutes);
 app.use('/api/exams', examRoutes);
@@ -95,9 +126,13 @@ app.use('/api/hostel', hostelRoutes);
 app.use('/api/communication', communicationRoutes);
 app.use('/api/logs', logRoutes);
 
-// Health Check
+// --- HEALTH CHECK ---
+
 app.get('/api/health', (_req: Request, res: Response) => {
-  res.status(200).json({ status: 'success', message: 'Backend is active' });
+  res.status(200).json({
+    status: 'success',
+    message: 'Backend is active'
+  });
 });
 
 // // JSON 404 for unmatched /api routes

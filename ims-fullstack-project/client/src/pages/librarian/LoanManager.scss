@@ -1,3 +1,5 @@
+// client/src/pages/librarian/LoanManager.scss
+
 .loan-page {
     max-width: 1200px;
     margin: 0 auto;
@@ -6,7 +8,9 @@
     gap: 2rem;
     width: 100%;
 
-    // --- Header & Issue Form ---
+    // =====================================
+    // HEADER & ISSUE FORM
+    // =====================================
 
     .page-header {
         display: flex;
@@ -85,7 +89,7 @@
                 margin: 0;
 
                 span {
-                    color: #cf222e;
+                    color: var(--font-color-danger, #cf222e);
                     margin-left: 2px;
                 }
             }
@@ -128,10 +132,11 @@
             }
 
             // =====================================
-            // SEARCHABLE BOOK AUTOCOMPLETE
+            // BOOK & STUDENT AUTOCOMPLETE
             // =====================================
 
-            .book-autocomplete {
+            .book-autocomplete,
+            .student-autocomplete {
                 width: 100%;
                 min-width: 0;
                 margin: 0;
@@ -165,7 +170,10 @@
 
                     .MuiOutlinedInput-notchedOutline {
                         border-color: var(--border-light-color);
+                        border-width: 1px;
                     }
+
+                    // --- Hover State ---
 
                     &:hover {
 
@@ -173,6 +181,8 @@
                             border-color: var(--primary-color);
                         }
                     }
+
+                    // --- Focus State ---
 
                     &.Mui-focused {
 
@@ -182,8 +192,21 @@
                         }
                     }
 
+                    // --- Error State ---
+
+                    &.Mui-error {
+
+                        .MuiOutlinedInput-notchedOutline {
+                            border-color:
+                                var(--font-color-danger, #cf222e);
+                        }
+                    }
+
+                    // --- Disabled State ---
+
                     &.Mui-disabled {
                         opacity: 0.6;
+                        cursor: not-allowed;
 
                         .MuiOutlinedInput-notchedOutline {
                             border-color: var(--border-light-color);
@@ -222,6 +245,8 @@
                     &.Mui-disabled {
                         -webkit-text-fill-color:
                             var(--disabled-text-color);
+
+                        cursor: not-allowed;
                     }
                 }
 
@@ -237,6 +262,10 @@
 
                     &.Mui-disabled {
                         color: var(--disabled-text-color);
+                    }
+
+                    &.Mui-error {
+                        color: var(--font-color-danger, #cf222e);
                     }
                 }
 
@@ -364,7 +393,8 @@
 
                         .MuiOutlinedInput-notchedOutline,
                         .MuiPickersOutlinedInput-notchedOutline {
-                            border-color: #cf222e;
+                            border-color:
+                                var(--font-color-danger, #cf222e);
                         }
                     }
 
@@ -443,7 +473,7 @@
                     }
 
                     &.Mui-error {
-                        color: #cf222e;
+                        color: var(--font-color-danger, #cf222e);
                     }
                 }
 
@@ -546,10 +576,206 @@
                 > input,
                 .issue-field,
                 .book-autocomplete,
+                .student-autocomplete,
                 .due-date-picker,
                 .btn-issue {
                     width: 100%;
                     min-width: 0;
+                }
+            }
+        }
+
+        // =====================================
+        // SELECTED STUDENT PROFILE CARD
+        // =====================================
+
+        .selected-student-card {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+
+            width: 100%;
+            max-width: 440px;
+            min-width: 0;
+
+            padding: 12px 14px;
+            margin: 0;
+
+            background: var(--bg-secondary-color);
+            border: 1px solid var(--border-light-color);
+            border-radius: 8px;
+            box-sizing: border-box;
+
+            transition:
+                background-color 0.2s,
+                border-color 0.2s;
+
+            // --- Selected Student Avatar ---
+
+            .selected-student-avatar {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+
+                width: 44px;
+                height: 44px;
+
+                border-radius: 50%;
+                background: var(--card-bg-default);
+
+                flex-shrink: 0;
+                overflow: hidden;
+
+                .borrower-avatar {
+                    display: block;
+                    width: 100%;
+                    height: 100%;
+                    object-fit: cover;
+                    border-radius: 50%;
+                }
+
+                .borrower-placeholder {
+                    width: 44px;
+                    height: 44px;
+                    color: var(--text-muted-color);
+                }
+            }
+
+            // --- Selected Student Details ---
+
+            .selected-student-details {
+                display: flex;
+                flex-direction: column;
+                flex: 1;
+                min-width: 0;
+                gap: 4px;
+
+                .selected-student-label {
+                    font-size: 0.7rem;
+                    font-weight: 700;
+                    text-transform: uppercase;
+                    letter-spacing: 0.4px;
+                    color: var(--text-muted-color);
+                }
+
+                strong {
+                    font-size: 0.9rem;
+                    font-weight: 600;
+                    line-height: 1.4;
+                    color: var(--heading-color);
+                    overflow-wrap: anywhere;
+                }
+
+                // --- Admission Number & Class ---
+
+                .selected-student-meta {
+                    display: flex;
+                    align-items: center;
+                    flex-wrap: wrap;
+                    gap: 6px 12px;
+
+                    span {
+                        font-size: 0.75rem;
+                        font-weight: 400;
+                        color: var(--text-muted-color);
+                        overflow-wrap: anywhere;
+                    }
+                }
+            }
+
+            // --- Change Student Button ---
+
+            .change-student-btn {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+
+                padding: 6px 10px;
+
+                border: 1px solid var(--border-light-color);
+                border-radius: 6px;
+
+                background: transparent;
+                color: var(--primary-color);
+
+                font-size: 0.75rem;
+                font-weight: 600;
+
+                cursor: pointer;
+                flex-shrink: 0;
+                white-space: nowrap;
+
+                transition: all 0.2s;
+
+                &:hover:not(:disabled) {
+                    background: var(--card-bg-default);
+                    border-color: var(--primary-color);
+                }
+
+                &:focus-visible {
+                    outline: 2px solid var(--primary-color);
+                    outline-offset: 2px;
+                }
+
+                &:disabled {
+                    opacity: 0.6;
+                    cursor: not-allowed;
+                }
+            }
+        }
+
+        // =====================================
+        // STUDENT API ERROR STATE
+        // =====================================
+
+        .student-fetch-error {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+
+            gap: 10px;
+            padding: 10px 12px;
+
+            background: var(--bg-secondary-color);
+            border: 1px solid var(--border-light-color);
+            border-radius: 8px;
+
+            color: var(--font-color-danger, #cf222e);
+            font-size: 0.85rem;
+
+            box-sizing: border-box;
+
+            span {
+                flex: 1;
+                min-width: 0;
+                overflow-wrap: anywhere;
+            }
+
+            button {
+                padding: 6px 12px;
+
+                border: 1px solid var(--border-light-color);
+                border-radius: 6px;
+
+                background: var(--card-bg-default);
+                color: var(--primary-color);
+
+                font-size: 0.8rem;
+                font-weight: 500;
+
+                cursor: pointer;
+                flex-shrink: 0;
+
+                transition: all 0.2s;
+
+                &:hover:not(:disabled) {
+                    border-color: var(--primary-color);
+                }
+
+                &:disabled {
+                    opacity: 0.6;
+                    cursor: not-allowed;
                 }
             }
         }
@@ -561,10 +787,12 @@
 
     .loans-grid {
         display: grid;
+
         grid-template-columns: repeat(
             auto-fill,
             minmax(320px, 1fr)
         );
+
         gap: 1.5rem;
 
         // --- Mobile: 1 Column ---
@@ -573,17 +801,25 @@
             grid-template-columns: minmax(0, 1fr);
         }
 
+        // =====================================
+        // LOAN CARD
+        // =====================================
+
         .loan-card {
             background: var(--card-bg-default);
             border: 1px solid var(--card-border-color);
             border-radius: 12px;
             padding: 1.5rem;
+
             display: flex;
             flex-direction: column;
             gap: 1rem;
+
             transition: transform 0.2s;
             position: relative;
             overflow: hidden;
+            min-width: 0;
+            box-sizing: border-box;
 
             // --- Status Borders ---
 
@@ -607,18 +843,70 @@
                 box-shadow: var(--box-shadow-2);
             }
 
+            // --- Card Content ---
+
             .card-content {
 
                 h3 {
                     margin: 0 0 0.5rem;
+                    padding-right: 76px;
                     font-size: 1.1rem;
                     color: var(--heading-color);
+                    overflow-wrap: anywhere;
                 }
+
+                // =================================
+                // BORROWER PROFILE
+                // =================================
+
+                .borrower-profile {
+                    display: flex;
+                    align-items: center;
+                    gap: 10px;
+                    margin-bottom: 0.75rem;
+                    min-width: 0;
+
+                    // --- Borrower Avatar ---
+
+                    .borrower-avatar {
+                        display: block;
+                        width: 36px;
+                        height: 36px;
+
+                        border-radius: 50%;
+                        object-fit: cover;
+
+                        border: 1px solid var(--border-light-color);
+                        background: var(--bg-secondary-color);
+
+                        flex-shrink: 0;
+                        box-sizing: border-box;
+                    }
+
+                    // --- Avatar Placeholder ---
+
+                    .borrower-placeholder {
+                        width: 36px;
+                        height: 36px;
+
+                        color: var(--text-muted-color);
+                        flex-shrink: 0;
+                    }
+
+                    .student-info {
+                        margin-bottom: 0;
+                        min-width: 0;
+                    }
+                }
+
+                // --- Student Information ---
 
                 .student-info {
                     font-size: 0.9rem;
                     color: var(--font-color);
                     margin-bottom: 0.5rem;
+                    line-height: 1.5;
+                    overflow-wrap: anywhere;
 
                     strong {
                         color: var(--primary-color);
@@ -631,19 +919,25 @@
                     }
                 }
 
+                // --- Due Date ---
+
                 .due-date {
                     font-size: 0.85rem;
                     color: var(--text-muted-color);
                     font-weight: 500;
                 }
 
+                // --- Status Badge ---
+
                 .status-badge {
                     position: absolute;
                     top: 1rem;
                     right: 1rem;
+
                     font-size: 0.7rem;
                     font-weight: 700;
                     text-transform: uppercase;
+
                     padding: 4px 8px;
                     border-radius: 4px;
 
@@ -664,10 +958,15 @@
                 }
             }
 
+            // =====================================
+            // CARD ACTIONS
+            // =====================================
+
             .card-actions {
                 margin-top: auto;
                 padding-top: 1rem;
                 border-top: 1px solid var(--border-light-color);
+
                 display: flex;
                 justify-content: flex-end;
 
@@ -675,13 +974,17 @@
                     background: transparent;
                     border: 1px solid var(--border-light-color);
                     color: var(--font-color);
+
                     padding: 6px 12px;
                     border-radius: 6px;
+
                     cursor: pointer;
                     font-size: 0.85rem;
+
                     display: flex;
                     align-items: center;
                     gap: 6px;
+
                     transition: all 0.2s;
 
                     &:hover:not(:disabled) {
@@ -698,38 +1001,97 @@
             }
         }
 
+        // =====================================
+        // EMPTY & ERROR STATE
+        // =====================================
+
         .empty-state {
             grid-column: 1 / -1;
             text-align: center;
+
             padding: 4rem;
+
             background: var(--card-bg-default);
             border-radius: 12px;
             border: 1px dashed var(--card-border-color);
+
             color: var(--text-muted-color);
+
+            p {
+                margin: 0 0 1rem;
+                line-height: 1.5;
+            }
+
+            .btn-issue {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+
+                min-height: 38px;
+                padding: 8px 18px;
+
+                background: var(--primary-color);
+                color: white;
+
+                border: none;
+                border-radius: 8px;
+
+                font-size: 0.85rem;
+                font-weight: 600;
+
+                cursor: pointer;
+                transition: background 0.2s;
+
+                &:hover:not(:disabled) {
+                    background: var(--btn-primary-hover-bg);
+                }
+
+                &:disabled {
+                    opacity: 0.6;
+                    cursor: not-allowed;
+                }
+            }
         }
     }
 }
 
 // =============================================
-// BOOK AUTOCOMPLETE DROPDOWN MENU
+// BOOK & STUDENT AUTOCOMPLETE DROPDOWN
 // Outside .loan-page because MUI uses a portal.
 // =============================================
 
-.book-autocomplete-paper.MuiPaper-root {
+.book-autocomplete-paper.MuiPaper-root,
+.student-autocomplete-paper.MuiPaper-root {
     background: var(--dropdown-content-bg);
     color: var(--font-color);
+
     border: 1px solid var(--dropdown-content-border);
     border-radius: 8px;
+
     box-shadow: var(--dropdown-box-shadow);
+
     margin-top: 6px;
     overflow: hidden;
+    box-sizing: border-box;
 
-    // --- Dropdown List ---
+    // =====================================
+    // DROPDOWN LIST
+    // =====================================
 
     .MuiAutocomplete-listbox {
         padding: 6px;
         max-height: 280px;
+
         background: var(--dropdown-content-bg);
+
+        overflow-x: hidden;
+        overflow-y: auto;
+
+        scrollbar-width: thin;
+
+        scrollbar-color:
+            var(--scrollbar-thumb-bg)
+            var(--scrollbar-track-bg);
 
         // --- Scrollbar ---
 
@@ -750,17 +1112,28 @@
             }
         }
 
-        // --- Dropdown Options ---
+        // =====================================
+        // COMMON DROPDOWN OPTIONS
+        // =====================================
 
         .MuiAutocomplete-option {
             display: flex;
             align-items: center;
+
             min-height: 48px;
             padding: 10px 12px;
+            margin: 2px 0;
+
             border-radius: 6px;
+
             color: var(--font-color);
+
             cursor: pointer;
+            box-sizing: border-box;
+
             transition: background-color 0.15s;
+
+            // --- Hover & Keyboard Focus ---
 
             &:hover,
             &.Mui-focused,
@@ -768,21 +1141,32 @@
                 background: var(--bg-secondary-color);
             }
 
+            // --- Selected Option ---
+
             &[aria-selected="true"] {
                 background: var(--card-bg-primary);
                 color: var(--font-color);
             }
 
-            &[aria-selected="true"].Mui-focused {
+            &[aria-selected="true"].Mui-focused,
+            &[aria-selected="true"].Mui-focusVisible {
                 background: var(--card-bg-primary);
             }
 
-            // --- Book Option Content ---
+            &[aria-disabled="true"] {
+                opacity: 0.6;
+                cursor: not-allowed;
+            }
+
+            // =================================
+            // BOOK OPTION CONTENT
+            // =================================
 
             .book-option {
                 display: flex;
                 flex-direction: column;
                 gap: 4px;
+
                 width: 100%;
                 min-width: 0;
 
@@ -799,24 +1183,349 @@
                     font-weight: 500;
                 }
             }
+
+            // =================================
+            // STUDENT OPTION CONTENT
+            // =================================
+
+            .student-option {
+                display: flex;
+                align-items: center;
+                gap: 12px;
+
+                width: 100%;
+                min-width: 0;
+
+                box-sizing: border-box;
+
+                // --- Student Avatar Wrapper ---
+
+                .student-option-avatar {
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+
+                    width: 40px;
+                    height: 40px;
+
+                    border-radius: 50%;
+                    border: 1px solid var(--border-light-color);
+
+                    background: var(--bg-secondary-color);
+
+                    overflow: hidden;
+                    flex-shrink: 0;
+                    box-sizing: border-box;
+
+                    // --- Student Profile Image ---
+
+                    .borrower-avatar {
+                        display: block;
+                        width: 100%;
+                        height: 100%;
+
+                        object-fit: cover;
+                        border-radius: 50%;
+                    }
+
+                    // --- Default Student Avatar ---
+
+                    .borrower-placeholder {
+                        width: 38px;
+                        height: 38px;
+
+                        color: var(--text-muted-color);
+                    }
+                }
+
+                // --- Student Information ---
+
+                .student-option-details {
+                    display: flex;
+                    flex-direction: column;
+
+                    flex: 1;
+                    min-width: 0;
+                    gap: 3px;
+
+                    // --- Student Name ---
+
+                    .student-option-name {
+                        color: var(--heading-color);
+
+                        font-size: 0.9rem;
+                        font-weight: 600;
+                        line-height: 1.4;
+
+                        overflow-wrap: anywhere;
+                    }
+
+                    // --- Admission Number ---
+
+                    .student-option-id {
+                        color: var(--primary-color);
+
+                        font-size: 0.75rem;
+                        font-weight: 500;
+                        line-height: 1.4;
+
+                        overflow-wrap: anywhere;
+                    }
+
+                    // --- Student Class ---
+
+                    .student-option-class {
+                        color: var(--text-muted-color);
+
+                        font-size: 0.75rem;
+                        font-weight: 400;
+                        line-height: 1.4;
+
+                        overflow-wrap: anywhere;
+                    }
+                }
+            }
         }
     }
 
-    // --- Empty Search Results ---
+    // =====================================
+    // EMPTY SEARCH RESULTS
+    // =====================================
 
     .MuiAutocomplete-noOptions {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+
+        min-height: 56px;
+        padding: 16px 12px;
+
         color: var(--text-muted-color);
-        padding: 16px;
-        font-size: 0.9rem;
+        font-size: 0.85rem;
+        line-height: 1.5;
         text-align: center;
+
+        box-sizing: border-box;
     }
 
-    // --- Loading State ---
+    // =====================================
+    // LOADING STATE
+    // =====================================
 
     .MuiAutocomplete-loading {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+
+        min-height: 56px;
+        padding: 16px 12px;
+
         color: var(--text-muted-color);
-        padding: 16px;
-        font-size: 0.9rem;
+        font-size: 0.85rem;
         text-align: center;
+
+        box-sizing: border-box;
+    }
+}
+
+// =============================================
+// STUDENT DROPDOWN SPECIFIC STYLES
+// =============================================
+
+.student-autocomplete-paper.MuiPaper-root {
+
+    .MuiAutocomplete-listbox {
+        max-height: 300px;
+
+        .MuiAutocomplete-option {
+            min-height: 66px;
+            padding: 8px 10px;
+        }
+    }
+}
+
+// =============================================
+// TABLET RESPONSIVE STYLES
+// =============================================
+
+@media (max-width: 1100px) {
+
+    .loan-page {
+
+        .page-header {
+
+            .selected-student-card {
+                max-width: 100%;
+            }
+        }
+    }
+}
+
+// =============================================
+// MOBILE RESPONSIVE STYLES
+// =============================================
+
+@media (max-width: 768px) {
+
+    .loan-page {
+        gap: 1.5rem;
+
+        .page-header {
+
+            .selected-student-card {
+                width: 100%;
+                max-width: 100%;
+
+                padding: 10px;
+                gap: 10px;
+
+                .selected-student-avatar {
+                    width: 38px;
+                    height: 38px;
+
+                    .borrower-placeholder {
+                        width: 38px;
+                        height: 38px;
+                    }
+                }
+
+                .selected-student-details {
+
+                    .selected-student-label {
+                        font-size: 0.65rem;
+                    }
+
+                    strong {
+                        font-size: 0.85rem;
+                    }
+
+                    .selected-student-meta {
+                        gap: 4px 8px;
+
+                        span {
+                            font-size: 0.7rem;
+                        }
+                    }
+                }
+
+                .change-student-btn {
+                    padding: 6px 8px;
+                    font-size: 0.7rem;
+                }
+            }
+
+            .student-fetch-error {
+                font-size: 0.8rem;
+            }
+        }
+
+        .loans-grid {
+
+            .empty-state {
+                padding: 2rem 1rem;
+            }
+        }
+    }
+
+    // --- Mobile Dropdown ---
+
+    .book-autocomplete-paper.MuiPaper-root,
+    .student-autocomplete-paper.MuiPaper-root {
+
+        .MuiAutocomplete-listbox {
+            max-height: 250px;
+
+            .MuiAutocomplete-option {
+                padding: 8px 10px;
+
+                .book-option {
+
+                    .book-option-title {
+                        font-size: 0.85rem;
+                    }
+                }
+
+                .student-option {
+                    gap: 10px;
+
+                    .student-option-avatar {
+                        width: 36px;
+                        height: 36px;
+
+                        .borrower-placeholder {
+                            width: 34px;
+                            height: 34px;
+                        }
+                    }
+
+                    .student-option-details {
+
+                        .student-option-name {
+                            font-size: 0.85rem;
+                        }
+
+                        .student-option-id,
+                        .student-option-class {
+                            font-size: 0.7rem;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// =============================================
+// SMALL MOBILE RESPONSIVE STYLES
+// =============================================
+
+@media (max-width: 480px) {
+
+    .loan-page {
+
+        .page-header {
+            padding: 1rem;
+
+            .header-content {
+
+                h2 {
+                    font-size: 1.35rem;
+                    gap: 0.5rem;
+                }
+            }
+
+            .selected-student-card {
+                flex-wrap: wrap;
+
+                .selected-student-details {
+                    flex: 1;
+                }
+            }
+        }
+
+        .loans-grid {
+            gap: 1rem;
+
+            .loan-card {
+                padding: 1rem;
+
+                .card-content {
+
+                    h3 {
+                        font-size: 1rem;
+                    }
+
+                    .borrower-profile {
+                        gap: 8px;
+
+                        .borrower-avatar,
+                        .borrower-placeholder {
+                            width: 32px;
+                            height: 32px;
+                        }
+                    }
+                }
+            }
+        }
     }
 }

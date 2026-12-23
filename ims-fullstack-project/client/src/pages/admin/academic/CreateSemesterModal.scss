@@ -4,33 +4,39 @@
     position: fixed;
     top: 0;
     left: 0;
-    width: 100vw;
-    height: 100vh;
+    width: 100%;
+    height: 100%;
     background-color: rgba(0, 0, 0, 0.6);
+    -webkit-backdrop-filter: blur(5px);
     backdrop-filter: blur(5px);
     z-index: 1050;
     display: flex;
     justify-content: center;
     align-items: center;
     padding: 1rem;
+    box-sizing: border-box;
     animation: fadeIn 0.2s ease-out forwards;
 
     .semester-modal-container {
         background-color: var(--card-bg-default);
         width: 100%;
         max-width: 480px;
+        min-width: 0;
         border-radius: 12px;
         box-shadow: var(--box-shadow-3);
         border: 1px solid var(--card-border-color);
+        box-sizing: border-box;
 
-        // --- Height & Layout Logic (Auto Adjust) ---
+        // --- Height & Layout Logic ---
         display: flex;
         flex-direction: column;
         height: auto;
         max-height: 90vh;
+        max-height: 90dvh;
         overflow: hidden;
 
-        animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        animation: slideUp 0.3s
+            cubic-bezier(0.16, 1, 0.3, 1) forwards;
 
         // --- Header ---
         .modal-header {
@@ -41,15 +47,18 @@
             align-items: center;
             background-color: var(--bg-secondary-color);
             flex-shrink: 0;
+            gap: 1rem;
 
             .header-title {
                 display: flex;
                 align-items: center;
                 gap: 0.75rem;
+                min-width: 0;
 
                 .icon-box {
                     width: 36px;
                     height: 36px;
+                    min-width: 36px;
                     background-color: var(--dashboard-header-icon-bg-color);
                     color: var(--primary-color);
                     border-radius: 8px;
@@ -57,6 +66,7 @@
                     align-items: center;
                     justify-content: center;
                     font-size: 1rem;
+                    flex-shrink: 0;
                 }
 
                 h3 {
@@ -64,6 +74,8 @@
                     font-size: 1.15rem;
                     font-weight: 600;
                     color: var(--heading-color);
+                    line-height: 1.4;
+                    overflow-wrap: anywhere;
                 }
             }
 
@@ -79,41 +91,76 @@
                 display: flex;
                 align-items: center;
                 justify-content: center;
+                flex-shrink: 0;
 
                 &:hover {
                     color: var(--font-color-danger);
                     background-color: rgba(220, 38, 38, 0.1);
                 }
+
+                &:disabled {
+                    opacity: 0.6;
+                    cursor: not-allowed;
+                }
             }
         }
 
-        // --- Body ---
+        // --- Form Layout ---
         form {
             display: flex;
             flex-direction: column;
+            flex: 1 1 auto;
+            min-height: 0;
+            min-width: 0;
             overflow: hidden;
         }
 
+        // --- Body ---
         .modal-body {
             padding: 1.5rem;
             display: flex;
             flex-direction: column;
             gap: 1.25rem;
+            flex: 1 1 auto;
+            min-height: 0;
+            min-width: 0;
             overflow-y: auto;
+            overflow-x: hidden;
+            overscroll-behavior: contain;
+            scrollbar-width: thin;
+            scrollbar-color: var(--form-input-border-color) transparent;
+
+            &::-webkit-scrollbar {
+                width: 5px;
+            }
+
+            &::-webkit-scrollbar-track {
+                background: transparent;
+            }
+
+            &::-webkit-scrollbar-thumb {
+                background-color: var(--form-input-border-color);
+                border-radius: 10px;
+            }
 
             .modal-subtitle {
                 margin: 0;
                 font-size: 0.9rem;
                 color: var(--text-muted-color);
                 line-height: 1.5;
+                overflow-wrap: anywhere;
             }
 
             .form-group {
                 display: flex;
                 flex-direction: column;
                 gap: 0.5rem;
+                width: 100%;
+                min-width: 0;
+                flex-shrink: 0;
 
-                label {
+                // Apply label styling only to non-MUI labels.
+                label:not(.MuiFormLabel-root):not(.MuiInputLabel-root) {
                     font-size: 0.85rem;
                     font-weight: 600;
                     color: var(--heading-color);
@@ -126,7 +173,13 @@
                     }
                 }
 
-                input {
+                // --------------------------------------
+                // NATIVE INPUTS ONLY
+                // --------------------------------------
+                // Prevent these styles from affecting
+                // the internal MUI Autocomplete input.
+
+                input:not(.MuiInputBase-input):not(.MuiAutocomplete-input) {
                     padding: 0.75rem;
                     border: 1px solid var(--form-input-border-color);
                     border-radius: 8px;
@@ -134,16 +187,21 @@
                     color: var(--font-color);
                     font-family: inherit;
                     font-size: 0.95rem;
-                    transition: border-color 0.2s, box-shadow 0.2s;
+                    transition:
+                        border-color 0.2s,
+                        box-shadow 0.2s;
                     width: 100%;
+                    min-width: 0;
+                    min-height: 44px;
                     outline: none;
+                    box-sizing: border-box;
 
                     &::placeholder {
                         color: var(--text-muted-color);
                         opacity: 0.7;
                     }
 
-                    &:hover {
+                    &:hover:not(:disabled) {
                         border-color: var(--text-muted-color);
                     }
 
@@ -151,6 +209,155 @@
                         border-color: var(--primary-color);
                         box-shadow: 0 0 0 3px var(--form-focus-outline);
                     }
+
+                    &:disabled {
+                        opacity: 0.7;
+                        cursor: not-allowed;
+                    }
+
+                    &[readonly] {
+                        cursor: default;
+                    }
+                }
+
+                // --------------------------------------
+                // MUI CUSTOM SELECT / AUTOCOMPLETE
+                // --------------------------------------
+
+                .MuiFormControl-root {
+                    width: 100%;
+                    min-width: 0;
+                    margin: 0;
+                }
+
+                .MuiAutocomplete-root {
+                    width: 100%;
+                    min-width: 0;
+                    box-sizing: border-box;
+
+                    .MuiOutlinedInput-root {
+                        width: 100%;
+                        min-height: 44px;
+                        border-radius: 8px;
+                        box-sizing: border-box;
+                        font-family: inherit;
+                        font-size: 0.95rem;
+                        color: var(--font-color);
+                        background-color: var(--bg-color);
+
+                        // Outer border
+                        .MuiOutlinedInput-notchedOutline {
+                            border-width: 1px;
+                            border-color: var(--form-input-border-color);
+                        }
+
+                        &:hover:not(.Mui-disabled) {
+                            .MuiOutlinedInput-notchedOutline {
+                                border-color: var(--text-muted-color);
+                            }
+                        }
+
+                        // Single focus border
+                        &.Mui-focused {
+                            box-shadow: none;
+
+                            .MuiOutlinedInput-notchedOutline {
+                                border-width: 1px;
+                                border-color: var(--primary-color);
+                            }
+                        }
+
+                        &.Mui-disabled {
+                            cursor: not-allowed;
+
+                            .MuiOutlinedInput-notchedOutline {
+                                border-color: var(--form-input-border-color);
+                            }
+                        }
+
+                        &.Mui-error {
+                            .MuiOutlinedInput-notchedOutline {
+                                border-color: var(--font-color-danger);
+                            }
+                        }
+
+                        // --------------------------------------
+                        // FIX: REMOVE DOUBLE INPUT BORDER
+                        // --------------------------------------
+
+                        .MuiAutocomplete-input,
+                        .MuiInputBase-input {
+                            border: none;
+                            border-radius: 0;
+                            background: transparent;
+                            box-shadow: none;
+                            outline: none;
+                            font-family: inherit;
+                            font-size: 0.95rem;
+                            color: var(--font-color);
+                            min-height: 0;
+                            box-sizing: content-box;
+
+                            &::placeholder {
+                                color: var(--text-muted-color);
+                                opacity: 0.7;
+                            }
+
+                            &:hover {
+                                border: none;
+                                box-shadow: none;
+                            }
+
+                            &:focus,
+                            &:focus-visible {
+                                border: none;
+                                box-shadow: none;
+                                outline: none;
+                            }
+
+                            &:disabled {
+                                cursor: not-allowed;
+                            }
+                        }
+                    }
+
+                    // Dropdown and clear icons
+                    .MuiAutocomplete-endAdornment {
+                        display: flex;
+                        align-items: center;
+                    }
+
+                    .MuiAutocomplete-popupIndicator,
+                    .MuiAutocomplete-clearIndicator {
+                        color: var(--text-muted-color);
+
+                        &:hover {
+                            background-color: var(--card-bg-muted);
+                        }
+                    }
+                }
+
+                // --------------------------------------
+                // STANDARD MUI SELECT SUPPORT
+                // --------------------------------------
+
+                .MuiSelect-select {
+                    font-family: inherit;
+                    font-size: 0.95rem;
+                    color: var(--font-color);
+                    box-sizing: border-box;
+                }
+
+                .MuiSelect-icon {
+                    color: var(--text-muted-color);
+                }
+
+                // Validation helper text
+                .MuiFormHelperText-root {
+                    margin-left: 0;
+                    margin-right: 0;
+                    font-size: 0.75rem;
+                    line-height: 1.4;
                 }
             }
         }
@@ -162,11 +369,14 @@
             border-top: 1px solid var(--border-light-color);
             display: flex;
             justify-content: flex-end;
+            align-items: center;
             gap: 0.75rem;
             flex-shrink: 0;
 
             button {
                 padding: 0.6rem 1.25rem;
+                min-height: 40px;
+                font-family: inherit;
                 font-size: 0.9rem;
                 font-weight: 600;
                 border-radius: 8px;
@@ -175,16 +385,23 @@
                 border: 1px solid transparent;
                 display: flex;
                 align-items: center;
+                justify-content: center;
                 gap: 0.5rem;
+                box-sizing: border-box;
 
                 &.btn-cancel {
                     background-color: transparent;
                     border-color: var(--btn-border-light-color);
                     color: var(--font-color);
 
-                    &:hover {
+                    &:hover:not(:disabled) {
                         background-color: var(--card-bg-muted);
                         border-color: var(--text-muted-color);
+                    }
+
+                    &:disabled {
+                        opacity: 0.6;
+                        cursor: not-allowed;
                     }
                 }
 
@@ -193,7 +410,7 @@
                     color: #fff;
                     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
 
-                    &:hover {
+                    &:hover:not(:disabled) {
                         background-color: var(--btn-primary-hover-bg);
                         transform: translateY(-1px);
                     }
@@ -209,7 +426,88 @@
     }
 }
 
-// --- Animations ---
+// --------------------------------------
+// RESPONSIVE DESIGN
+// --------------------------------------
+
+@media (max-width: 576px) {
+    .semester-modal-overlay {
+        padding: 0.75rem;
+
+        .semester-modal-container {
+            max-width: 100%;
+            max-height: 94vh;
+            max-height: 94dvh;
+
+            .modal-header {
+                padding: 1rem;
+
+                .header-title {
+                    gap: 0.6rem;
+
+                    h3 {
+                        font-size: 1.05rem;
+                    }
+                }
+            }
+
+            .modal-body {
+                padding: 1rem;
+                gap: 1rem;
+            }
+
+            .modal-footer {
+                padding: 0.85rem 1rem;
+                gap: 0.6rem;
+
+                button {
+                    padding: 0.65rem 0.85rem;
+                    font-size: 0.85rem;
+
+                    &.btn-cancel {
+                        flex: 1;
+                    }
+
+                    &.btn-save {
+                        flex: 2;
+                    }
+                }
+            }
+        }
+    }
+}
+
+@media (max-height: 600px) {
+    .semester-modal-overlay {
+        padding: 0.5rem;
+
+        .semester-modal-container {
+            max-height: 95vh;
+            max-height: 95dvh;
+
+            .modal-header {
+                padding-top: 0.85rem;
+                padding-bottom: 0.85rem;
+            }
+
+            .modal-body {
+                padding-top: 1rem;
+                padding-bottom: 1rem;
+                gap: 1rem;
+            }
+
+            .modal-footer {
+                padding-top: 0.75rem;
+                padding-bottom: 0.75rem;
+            }
+        }
+    }
+}
+
+// --------------------------------------
+// ANIMATIONS
+// --------------------------------------
+
 @keyframes fadeIn {
     from {
         opacity: 0;
@@ -229,5 +527,15 @@
     to {
         opacity: 1;
         transform: translateY(0) scale(1);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .semester-modal-overlay {
+        animation: none;
+
+        .semester-modal-container {
+            animation: none;
+        }
     }
 }

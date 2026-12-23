@@ -11,6 +11,7 @@ import {
   FaSearch,
   FaBars
 } from 'react-icons/fa';
+
 import LinearProgress from '@mui/material/LinearProgress';
 import './Navbar.scss';
 
@@ -54,13 +55,15 @@ const Navbar: React.FC<NavbarProps> = ({
   const dropdownRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLDivElement>(null);
 
-  // Search states
+  // --- SEARCH STATES ---
+
   const [searchTerm, setSearchTerm] = useState('');
   const [searchPages, setSearchPages] = useState<SearchPage[]>([]);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
 
-  // Fetch user profile
+  // --- FETCH USER PROFILE ---
+
   useEffect(() => {
     const fetchProfile = async () => {
       const token = localStorage.getItem('token');
@@ -81,15 +84,18 @@ const Navbar: React.FC<NavbarProps> = ({
           const data = await res.json();
           setUser(data);
         }
+
       } catch (error) {
         console.error('Profile Error:', error);
       }
     };
 
     void fetchProfile();
+
   }, []);
 
-  // Collect available pages from the existing sidebar
+  // --- COLLECT AVAILABLE SIDEBAR PAGES ---
+
   const collectSearchPages = () => {
     const links = document.querySelectorAll<HTMLAnchorElement>(
       '.sidebar a[href], aside a[href], [role="navigation"] a[href]'
@@ -147,7 +153,8 @@ const Navbar: React.FC<NavbarProps> = ({
     setSearchPages(pages);
   };
 
-  // Filter matching pages
+  // --- FILTER MATCHING PAGES ---
+
   const searchValue = searchTerm.trim().toLowerCase();
 
   const filteredPages = searchValue
@@ -173,7 +180,8 @@ const Navbar: React.FC<NavbarProps> = ({
         .slice(0, 7)
     : [];
 
-  // Close dropdowns when clicking outside
+  // --- CLOSE DROPDOWNS WHEN CLICKING OUTSIDE ---
+
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (
@@ -192,7 +200,10 @@ const Navbar: React.FC<NavbarProps> = ({
       }
     };
 
-    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener(
+      'mousedown',
+      handleClickOutside
+    );
 
     return () => {
       document.removeEventListener(
@@ -200,17 +211,21 @@ const Navbar: React.FC<NavbarProps> = ({
         handleClickOutside
       );
     };
+
   }, []);
 
-  // Reset search when navigating
+  // --- RESET SEARCH WHEN NAVIGATING ---
+
   useEffect(() => {
     setSearchTerm('');
     setIsSearchOpen(false);
     setActiveIndex(-1);
     setIsProfileOpen(false);
+
   }, [location.pathname, location.search]);
 
-  // Handle search input
+  // --- HANDLE SEARCH INPUT ---
+
   const handleSearchChange = (
     e: React.ChangeEvent<HTMLInputElement>
   ) => {
@@ -223,7 +238,8 @@ const Navbar: React.FC<NavbarProps> = ({
     setActiveIndex(-1);
   };
 
-  // Navigate to selected page
+  // --- NAVIGATE TO SELECTED PAGE ---
+
   const handleSearchSelect = (path: string) => {
     navigate(path);
 
@@ -232,7 +248,8 @@ const Navbar: React.FC<NavbarProps> = ({
     setActiveIndex(-1);
   };
 
-  // Keyboard navigation
+  // --- KEYBOARD SEARCH NAVIGATION ---
+
   const handleSearchKeyDown = (
     e: React.KeyboardEvent<HTMLInputElement>
   ) => {
@@ -278,7 +295,30 @@ const Navbar: React.FC<NavbarProps> = ({
     }
   };
 
-  // Logout
+  // --- NAVIGATE TO MY PROFILE ---
+
+  const handleProfileClick = () => {
+    setIsProfileOpen(false);
+    setIsSearchOpen(false);
+    setSearchTerm('');
+    setActiveIndex(-1);
+
+    navigate('/profile');
+  };
+
+  // --- PROFILE KEYBOARD ACCESSIBILITY ---
+
+  const handleProfileKeyDown = (
+    e: React.KeyboardEvent<HTMLDivElement>
+  ) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      handleProfileClick();
+    }
+  };
+
+  // --- LOGOUT ---
+
   const handleLogout = () => {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
@@ -286,7 +326,8 @@ const Navbar: React.FC<NavbarProps> = ({
     navigate('/login', { replace: true });
   };
 
-  // Page title
+  // --- PAGE TITLE ---
+
   const getPageTitle = (pathname: string) => {
     if (
       pathname === '/' ||
@@ -309,7 +350,8 @@ const Navbar: React.FC<NavbarProps> = ({
 
   const currentTitle = getPageTitle(location.pathname);
 
-  // Cloudinary avatar
+  // --- CLOUDINARY AVATAR ---
+
   const fallbackAvatar =
     `https://ui-avatars.com/api/?name=${
       encodeURIComponent(user?.name || 'User')
@@ -320,7 +362,8 @@ const Navbar: React.FC<NavbarProps> = ({
   return (
     <header className="navbar">
 
-      {/* Left Actions */}
+      {/* --- LEFT ACTIONS --- */}
+
       <div
         className="navbar-left"
         style={{
@@ -343,7 +386,8 @@ const Navbar: React.FC<NavbarProps> = ({
         </div>
       </div>
 
-      {/* Center Search */}
+      {/* --- CENTER SEARCH --- */}
+
       <div className="navbar-center">
         <div
           className="global-search"
@@ -377,7 +421,8 @@ const Navbar: React.FC<NavbarProps> = ({
             }
           />
 
-          {/* Search Results */}
+          {/* --- SEARCH RESULTS --- */}
+
           {isSearchOpen && searchValue && (
             <div
               id="navbar-search-results"
@@ -453,8 +498,11 @@ const Navbar: React.FC<NavbarProps> = ({
         </div>
       </div>
 
-      {/* Right Actions */}
+      {/* --- RIGHT ACTIONS --- */}
+
       <div className="navbar-right">
+
+        {/* --- THEME SWITCHER --- */}
 
         <button
           className="icon-btn"
@@ -464,6 +512,8 @@ const Navbar: React.FC<NavbarProps> = ({
           {theme === 'light' ? <FaMoon /> : <FaSun />}
         </button>
 
+        {/* --- NOTIFICATIONS --- */}
+
         <button
           className="icon-btn has-notification"
           title="Notifications"
@@ -472,6 +522,8 @@ const Navbar: React.FC<NavbarProps> = ({
         </button>
 
         <div className="divider"></div>
+
+        {/* --- PROFILE MENU --- */}
 
         <div className="profile-menu" ref={dropdownRef}>
 
@@ -492,25 +544,45 @@ const Navbar: React.FC<NavbarProps> = ({
             />
           </div>
 
+          {/* --- PROFILE DROPDOWN --- */}
+
           <div
             className={`dropdown-content ${
               isProfileOpen ? 'open' : ''
             }`}
           >
-            <div className="dropdown-header">
+
+            {/* --- CLICKABLE PROFILE HEADER --- */}
+
+            <div
+              className="dropdown-header"
+              onClick={handleProfileClick}
+              onKeyDown={handleProfileKeyDown}
+              role="link"
+              tabIndex={isProfileOpen ? 0 : -1}
+              title="View My Profile"
+              aria-label="View My Profile"
+              style={{
+                cursor: 'pointer'
+              }}
+            >
               <p>{user?.name || 'User'}</p>
               <span>{user?.email}</span>
             </div>
 
+            {/* --- MY PROFILE --- */}
+
             <div
               className="menu-item"
-              onClick={() => {
-                navigate('/profile');
-                setIsProfileOpen(false);
-              }}
+              onClick={handleProfileClick}
+              onKeyDown={handleProfileKeyDown}
+              role="link"
+              tabIndex={isProfileOpen ? 0 : -1}
             >
               <FaUser /> My Profile
             </div>
+
+            {/* --- SIGN OUT --- */}
 
             <div
               className="menu-item logout"
@@ -518,9 +590,12 @@ const Navbar: React.FC<NavbarProps> = ({
             >
               <FaSignOutAlt /> Sign Out
             </div>
+
           </div>
         </div>
       </div>
+
+      {/* --- PAGE LOADING INDICATOR --- */}
 
       {isLoading && (
         <div className="loader-container">
@@ -535,6 +610,7 @@ const Navbar: React.FC<NavbarProps> = ({
           />
         </div>
       )}
+
     </header>
   );
 };

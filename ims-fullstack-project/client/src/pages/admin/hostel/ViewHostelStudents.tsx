@@ -1,13 +1,31 @@
+
 // client/src/pages/admin/hostel/ViewHostelStudents.tsx
-import React, { useEffect, useState, useCallback, useMemo } from 'react';
-import { 
-  FaSearch, FaBuilding, FaBed, FaPhoneAlt, 
-  FaCalendarAlt, FaLayerGroup, FaUserGraduate 
+
+import React, {
+  useEffect,
+  useState,
+  useCallback,
+  useMemo
+} from 'react';
+
+import {
+  FaSearch,
+  FaBuilding,
+  FaBed,
+  FaPhoneAlt,
+  FaCalendarAlt,
+  FaLayerGroup,
+  FaUserGraduate
 } from 'react-icons/fa';
+
 import Skeleton from '@mui/material/Skeleton';
-import './ViewHostelStudents.scss'; 
+
+import './ViewHostelStudents.scss';
+
 import CustomSelect from '../../../components/common/CustomSelect';
 import CommonPagination from '../../../components/common/CommonPagination';
+
+// --- DATA INTERFACE ---
 
 interface HostelResident {
   id: string;
@@ -22,144 +40,441 @@ interface HostelResident {
   avatar?: string;
 }
 
-const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000')
+// --- API CONFIGURATION ---
+
+const API_BASE_URL = (
+  import.meta.env.VITE_API_URL || 'http://localhost:5000'
+)
   .replace(/\/+$/, '')
   .replace(/\/api$/, '');
 
+// --- MAIN COMPONENT ---
+
 const ViewHostelStudents: React.FC = () => {
+
+  // --- STATE MANAGEMENT ---
+
   const [residents, setResidents] = useState<HostelResident[]>([]);
   const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState('');
+
   const [searchTerm, setSearchTerm] = useState('');
   const [filterBlock, setFilterBlock] = useState('ALL');
   const [filterFloor, setFilterFloor] = useState('ALL');
 
+  // --- PAGINATION ---
+
   const [page, setPage] = useState(1);
+
   const pageSize = 10;
 
   const token = localStorage.getItem('token');
 
+  // --- FETCH HOSTEL RESIDENTS ---
+
   const fetchResidents = useCallback(async () => {
-    if (!token) return;
-    setLoading(true);
-    try {
-      const res = await fetch(`${API_BASE_URL}/api/hostel/all-residents`, {
-        headers: { 
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        }
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setResidents(data);
-      }
-    } catch (e) {
-      console.error("Network error during directory fetch", e);
-    } finally {
+
+    if (!token) {
+      setFetchError('Session expired. Please login again.');
       setLoading(false);
+      return;
     }
+
+    setLoading(true);
+    setFetchError('');
+
+    try {
+
+      const res = await fetch(
+        `${API_BASE_URL}/api/hostel/all-residents`,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          }
+        }
+      );
+
+      if (!res.ok) {
+
+        const errorData = await res.json().catch(() => ({}));
+
+        throw new Error(
+          errorData.message ||
+          `Failed to load hostel residents (${res.status})`
+        );
+      }
+
+      const data = await res.json();
+
+      if (!Array.isArray(data)) {
+        throw new Error('Invalid resident data received from server.');
+      }
+
+      setResidents(data);
+
+    } catch (error) {
+
+      console.error(
+        'Network error during directory fetch:',
+        error
+      );
+
+      setFetchError(
+        error instanceof Error
+          ? error.message
+          : 'Failed to load hostel residents.'
+      );
+
+    } finally {
+
+      setLoading(false);
+
+    }
+
   }, [token]);
 
-  useEffect(() => { fetchResidents(); }, [fetchResidents]);
+  useEffect(() => {
+    fetchResidents();
+  }, [fetchResidents]);
+
+  // --- FILTER RESIDENTS ---
 
   const filteredData = useMemo(() => {
-    return residents.filter(r => {
-      const name = r.name?.toLowerCase() || '';
-      const id = r.admissionNo?.toLowerCase() || '';
-      const search = searchTerm.toLowerCase();
 
-      const matchesSearch = name.includes(search) || id.includes(search);
-      const matchesBlock = filterBlock === 'ALL' || r.hostelName === filterBlock;
+    const search = searchTerm.trim().toLowerCase();
 
-      const currentFloorStr = r.floor !== null && r.floor !== undefined ? r.floor.toString() : 'N/A';
-      const matchesFloor = filterFloor === 'ALL' || currentFloorStr === filterFloor;
+    return residents.filter(resident => {
 
-      return matchesSearch && matchesBlock && matchesFloor;
+      const name =
+        resident.name?.toLowerCase() || '';
+
+      const admissionNo =
+        resident.admissionNo?.toLowerCase() || '';
+
+      const matchesSearch =
+        name.includes(search) ||
+        admissionNo.includes(search);
+
+      const matchesBlock =
+        filterBlock === 'ALL' ||
+        resident.hostelName === filterBlock;
+
+      const currentFloorStr =
+        resident.floor !== null &&
+        resident.floor !== undefined
+          ? String(resident.floor)
+          : 'N/A';
+
+      const matchesFloor =
+        filterFloor === 'ALL' ||
+        currentFloorStr === filterFloor;
+
+      return (
+        matchesSearch &&
+        matchesBlock &&
+        matchesFloor
+      );
+
     });
-  }, [residents, searchTerm, filterBlock, filterFloor]);
+
+  }, [
+    residents,
+    searchTerm,
+    filterBlock,
+    filterFloor
+  ]);
+
+  // --- PAGINATION VALIDATION ---
+
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredData.length / pageSize)
+  );
+
+  const currentPage = Math.min(page, totalPages);
+
+  useEffect(() => {
+
+    if (page > totalPages) {
+      setPage(totalPages);
+    }
+
+  }, [page, totalPages]);
+
+  // --- PAGINATED RESIDENTS ---
 
   const paginatedData = useMemo(() => {
-    const start = (page - 1) * pageSize;
-    return filteredData.slice(start, start + pageSize);
-  }, [filteredData, page]);
 
-  const blockOptions = useMemo(() => [
-    { value: 'ALL', label: 'All Blocks' },
-    ...Array.from(new Set(residents.map(r => r.hostelName))).filter(Boolean).map(block => ({
-      value: block, label: block
-    }))
-  ], [residents]);
+    const start = (currentPage - 1) * pageSize;
 
-  const floorOptions = useMemo(() => [
-    { value: 'ALL', label: 'All Floors' },
-    ...Array.from(new Set(residents.map(r => r.floor?.toString()))).filter(f => f !== "undefined" && f !== "null").sort().map(f => ({
-      value: f!, label: `Floor ${f}`
-    }))
-  ], [residents]);
+    return filteredData.slice(
+      start,
+      start + pageSize
+    );
+
+  }, [filteredData, currentPage]);
+
+  // --- HOSTEL BLOCK OPTIONS ---
+
+  const blockOptions = useMemo(() => {
+
+    const blocks = Array.from(
+      new Set(
+        residents
+          .map(resident => resident.hostelName)
+          .filter(Boolean)
+      )
+    ).sort((a, b) => a.localeCompare(b));
+
+    return [
+      {
+        value: 'ALL',
+        label: 'All Blocks'
+      },
+
+      ...blocks.map(block => ({
+        value: block,
+        label: block
+      }))
+    ];
+
+  }, [residents]);
+
+  // --- FLOOR OPTIONS ---
+
+  const floorOptions = useMemo(() => {
+
+    const floors = Array.from(
+      new Set(
+        residents
+          .map(resident => resident.floor)
+          .filter(
+            (floor): floor is number =>
+              typeof floor === 'number' &&
+              Number.isFinite(floor)
+          )
+      )
+    ).sort((a, b) => a - b);
+
+    return [
+      {
+        value: 'ALL',
+        label: 'All Floors'
+      },
+
+      ...floors.map(floor => ({
+        value: String(floor),
+        label: `Floor ${floor}`
+      }))
+    ];
+
+  }, [residents]);
+
+  // --- DATE FORMATTER ---
 
   const formatDate = (dateString: string) => {
+
     if (!dateString) return 'N/A';
+
     const date = new Date(dateString);
-    return isNaN(date.getTime()) ? 'N/A' : date.toLocaleDateString('en-GB', {
-      day: '2-digit', month: 'short', year: 'numeric'
-    });
+
+    return isNaN(date.getTime())
+      ? 'N/A'
+      : date.toLocaleDateString('en-GB', {
+          day: '2-digit',
+          month: 'short',
+          year: 'numeric'
+        });
+
   };
 
-  const handleFilterChange = (setter: (val: string) => void, value: string) => {
-    setter(value);
+  // --- FILTER CHANGE HANDLER ---
+
+  const handleFilterChange = (
+    setter: (value: string) => void,
+    value: string | number
+  ) => {
+
+    setter(String(value) || 'ALL');
+
     setPage(1);
+
   };
+
+  // --- AVATAR ERROR HANDLER ---
+
+  const handleAvatarError = (
+    event: React.SyntheticEvent<HTMLImageElement>,
+    name: string
+  ) => {
+
+    const image = event.currentTarget;
+
+    if (image.dataset.fallback === 'true') {
+      return;
+    }
+
+    image.dataset.fallback = 'true';
+
+    image.src =
+      `https://ui-avatars.com/api/?name=${
+        encodeURIComponent(name || 'Student')
+      }&background=random`;
+
+  };
+
+  // --- RENDER COMPONENT ---
 
   return (
+
     <div className="view-hostel-container">
+
+      {/* --- PAGE HEADER --- */}
+
       <header className="page-header">
+
         <div className="title-section">
+
           <h1>Hostel Student Directory</h1>
-          <p>Institutional Housing Registry • {filteredData.length} Residents Found</p>
+
+          <p>
+            Institutional Housing Registry •{' '}
+            {filteredData.length} Residents Found
+          </p>
+
         </div>
 
+        {/* --- SEARCH AND FILTERS --- */}
+
         <div className="action-bar">
+
           <div className="search-input-wrapper">
+
             <FaSearch className="search-icon" />
-            <input 
-              type="text" 
-              placeholder="Search name or ID..." 
+
+            <input
+              type="text"
+              placeholder="Search name or ID..."
+              aria-label="Search hostel students"
               value={searchTerm}
-              onChange={(e) => { setSearchTerm(e.target.value); setPage(1); }}
+              onChange={event => {
+
+                setSearchTerm(event.target.value);
+
+                setPage(1);
+
+              }}
             />
+
           </div>
 
           <div className="filters-group">
+
+            {/* --- HOSTEL BLOCK FILTER --- */}
+
             <CustomSelect
               label=""
+              width="100%"
+              placeholder="All Blocks"
+              searchPlaceholder="Search blocks..."
               value={filterBlock}
-              onChange={(e) => handleFilterChange(setFilterBlock, e.target.value as string)}
               options={blockOptions}
+              searchable={true}
+              onChange={event =>
+                handleFilterChange(
+                  setFilterBlock,
+                  event.target.value
+                )
+              }
             />
+
+            {/* --- FLOOR FILTER --- */}
+
             <CustomSelect
               label=""
+              width="100%"
+              placeholder="All Floors"
+              searchPlaceholder="Search floors..."
               value={filterFloor}
-              onChange={(e) => handleFilterChange(setFilterFloor, e.target.value as string)}
               options={floorOptions}
+              searchable={true}
+              onChange={event =>
+                handleFilterChange(
+                  setFilterFloor,
+                  event.target.value
+                )
+              }
             />
+
           </div>
+
         </div>
+
       </header>
 
+      {/* --- RESIDENT DATA CONTAINER --- */}
+
       <div className="table-card">
+
         {loading ? (
+
           <div style={{ padding: '2rem' }}>
-            <Skeleton variant="rectangular" height={400} sx={{ borderRadius: '16px' }} />
+
+            <Skeleton
+              variant="rectangular"
+              height={400}
+              sx={{ borderRadius: '16px' }}
+            />
+
           </div>
-        ) : filteredData.length === 0 ? (
+
+        ) : fetchError ? (
+
           <div className="empty-results">
-            <FaUserGraduate size={50} style={{ opacity: 0.2, marginBottom: '1rem' }} />
-            <p>No students matching your search criteria.</p>
+
+            <FaUserGraduate
+              size={50}
+              style={{
+                opacity: 0.2,
+                marginBottom: '1rem'
+              }}
+            />
+
+            <p>{fetchError}</p>
+
           </div>
+
+        ) : filteredData.length === 0 ? (
+
+          <div className="empty-results">
+
+            <FaUserGraduate
+              size={50}
+              style={{
+                opacity: 0.2,
+                marginBottom: '1rem'
+              }}
+            />
+
+            <p>
+              No students matching your search criteria.
+            </p>
+
+          </div>
+
         ) : (
+
           <>
+
+            {/* --- DESKTOP TABLE --- */}
+
             <div className="table-responsive desktop-only">
+
               <table className="residents-table">
+
                 <thead>
+
                   <tr>
                     <th>Student Name</th>
                     <th>Admission ID</th>
@@ -169,109 +484,305 @@ const ViewHostelStudents: React.FC = () => {
                     <th>Joined Date</th>
                     <th>Contact</th>
                   </tr>
+
                 </thead>
+
                 <tbody>
-                  {paginatedData.map((student) => (
+
+                  {paginatedData.map(student => (
+
                     <tr key={student.id}>
+
                       <td className="student-info-cell">
+
                         <div className="avatar-small">
-                          {/* FIXED: Using absolute Cloudinary URL directly */}
+
                           {student.avatar ? (
-                            <img 
-                              src={student.avatar} 
-                              alt={student.name} 
-                              onError={(e) => { 
-                                (e.target as HTMLImageElement).src = `https://ui-avatars.com/api/?name=${student.name}&background=random`; 
-                              }}
+
+                            <img
+                              src={student.avatar}
+                              alt={student.name}
+                              loading="lazy"
+                              onError={event =>
+                                handleAvatarError(
+                                  event,
+                                  student.name
+                                )
+                              }
                             />
+
                           ) : (
+
                             student.name?.charAt(0) || '?'
+
                           )}
+
                         </div>
-                        <strong>{student.name}</strong>
+
+                        <strong>
+                          {student.name}
+                        </strong>
+
                       </td>
-                      <td><code>{student.admissionNo}</code></td>
-                      <td>{student.className}</td>
+
                       <td>
+
+                        <code>
+                          {student.admissionNo}
+                        </code>
+
+                      </td>
+
+                      <td>
+                        {student.className}
+                      </td>
+
+                      <td>
+
                         <span className="badge-hostel">
-                          <FaBuilding /> {student.hostelName}
+
+                          <FaBuilding />
+
+                          {student.hostelName}
+
                         </span>
+
                       </td>
+
                       <td>
+
                         <div className="allocation-info">
-                          <span className="badge-room"><FaBed /> Room {student.roomNumber || 'N/A'}</span>
-                          <span className="floor-label"><FaLayerGroup /> Floor {student.floor ?? 'N/A'}</span>
+
+                          <span className="badge-room">
+
+                            <FaBed />
+
+                            Room {student.roomNumber || 'N/A'}
+
+                          </span>
+
+                          <span className="floor-label">
+
+                            <FaLayerGroup />
+
+                            Floor {student.floor ?? 'N/A'}
+
+                          </span>
+
                         </div>
+
                       </td>
+
                       <td>
+
                         <span className="date-text">
-                          <FaCalendarAlt /> {formatDate(student.admissionDate)}
+
+                          <FaCalendarAlt />
+
+                          {formatDate(student.admissionDate)}
+
                         </span>
+
                       </td>
+
                       <td>
-                        <a href={`tel:${student.phone}`} className="contact-link">
-                          <FaPhoneAlt /> {student.phone || 'N/A'}
-                        </a>
+
+                        {student.phone ? (
+
+                          <a
+                            href={`tel:${student.phone}`}
+                            className="contact-link"
+                          >
+
+                            <FaPhoneAlt />
+
+                            {student.phone}
+
+                          </a>
+
+                        ) : (
+
+                          <span>N/A</span>
+
+                        )}
+
                       </td>
+
                     </tr>
+
                   ))}
+
                 </tbody>
+
               </table>
+
             </div>
+
+            {/* --- MOBILE RESIDENT CARDS --- */}
 
             <div className="mobile-resident-grid">
-              {paginatedData.map((student) => (
-                <div key={student.id} className="resident-mobile-card">
+
+              {paginatedData.map(student => (
+
+                <div
+                  key={student.id}
+                  className="resident-mobile-card"
+                >
+
+                  {/* --- CARD HEADER --- */}
+
                   <div className="card-header">
+
                     <div className="avatar-small">
-                      {/* FIXED: Using absolute Cloudinary URL directly */}
+
                       {student.avatar ? (
-                        <img 
-                          src={student.avatar} 
-                          alt={student.name} 
-                          onError={(e) => { 
-                            (e.target as HTMLImageElement).src = `https://ui-avatars.com/api/?name=${student.name}&background=random`; 
-                          }}
+
+                        <img
+                          src={student.avatar}
+                          alt={student.name}
+                          loading="lazy"
+                          onError={event =>
+                            handleAvatarError(
+                              event,
+                              student.name
+                            )
+                          }
                         />
-                      ) : (student.name?.charAt(0) || '?')}
+
+                      ) : (
+
+                        student.name?.charAt(0) || '?'
+
+                      )}
+
                     </div>
+
                     <div className="name-meta">
-                      <strong>{student.name}</strong>
-                      <span>{student.className} • {student.admissionNo}</span>
+
+                      <strong>
+                        {student.name}
+                      </strong>
+
+                      <span>
+                        {student.className} •{' '}
+                        {student.admissionNo}
+                      </span>
+
                     </div>
+
                   </div>
+
+                  {/* --- CARD BODY --- */}
+
                   <div className="card-body">
+
                     <div className="info-row">
-                      <span className="label"><FaBuilding /> Block:</span>
-                      <span className="value">{student.hostelName}</span>
+
+                      <span className="label">
+
+                        <FaBuilding />
+
+                        Block:
+
+                      </span>
+
+                      <span className="value">
+
+                        {student.hostelName}
+
+                      </span>
+
                     </div>
+
                     <div className="info-row">
-                      <span className="label"><FaBed /> Room:</span>
-                      <span className="value">{student.roomNumber || 'N/A'} (Floor {student.floor ?? 'N/A'})</span>
+
+                      <span className="label">
+
+                        <FaBed />
+
+                        Room:
+
+                      </span>
+
+                      <span className="value">
+
+                        {student.roomNumber || 'N/A'}
+
+                        {' '}
+
+                        (Floor {student.floor ?? 'N/A'})
+
+                      </span>
+
                     </div>
+
                   </div>
+
+                  {/* --- CARD FOOTER --- */}
+
                   <div className="card-footer">
-                    <a href={`tel:${student.phone}`} className="contact-btn">
-                      <FaPhoneAlt /> Call Student
-                    </a>
+
+                    {student.phone ? (
+
+                      <a
+                        href={`tel:${student.phone}`}
+                        className="contact-btn"
+                      >
+
+                        <FaPhoneAlt />
+
+                        Call Student
+
+                      </a>
+
+                    ) : (
+
+                      <span
+                        className="contact-btn"
+                        aria-disabled="true"
+                      >
+
+                        <FaPhoneAlt />
+
+                        Contact Unavailable
+
+                      </span>
+
+                    )}
+
                   </div>
+
                 </div>
+
               ))}
+
             </div>
 
+            {/* --- PAGINATION --- */}
+
             <div className="pagination-footer">
-              <CommonPagination 
+
+              <CommonPagination
                 totalCount={filteredData.length}
                 pageSize={pageSize}
-                currentPage={page}
-                onPageChange={(_, val) => setPage(val)}
+                currentPage={currentPage}
+                onPageChange={(_, value) =>
+                  setPage(value)
+                }
               />
+
             </div>
+
           </>
+
         )}
+
       </div>
+
     </div>
+
   );
+
 };
 
 export default ViewHostelStudents;

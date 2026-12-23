@@ -65,6 +65,12 @@ enum OrderStatus {
   CANCELLED
 }
 
+enum BatchStatus {
+  UPCOMING
+  ACTIVE
+  COMPLETED
+}
+
 // --------------------------------------
 // 2. DYNAMIC ROLES & AUTH
 // --------------------------------------
@@ -85,7 +91,7 @@ model User {
   id             String         @id @default(auto()) @map("_id") @db.ObjectId
   email          String         @unique
   password       String
-  avatar         String? // Stores full Cloudinary URL
+  avatar         String?
   roleId         String         @db.ObjectId
   role           Role           @relation(fields: [roleId], references: [id])
   isActive       Boolean        @default(true)
@@ -135,19 +141,33 @@ model Teacher {
 }
 
 model Student {
-  id              String           @id @default(auto()) @map("_id") @db.ObjectId
-  userId          String           @unique @db.ObjectId
-  admissionNo     String           @unique
-  fullName        String
-  dob             DateTime
-  gender          Gender
-  address         String?
-  phone           String?
-  bloodGroup      String?
-  needsHostel     Boolean          @default(false)
-  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
-  classId         String           @db.ObjectId
-  class           Class            @relation(fields: [classId], references: [id])
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId      String   @unique @db.ObjectId
+  admissionNo String   @unique
+  fullName    String
+  dob         DateTime
+  gender      Gender
+  address     String?
+  phone       String?
+  bloodGroup  String?
+  needsHostel Boolean  @default(false)
+
+  // User relationship
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Permanent program relationship
+  classId String @db.ObjectId
+  class   Class  @relation(fields: [classId], references: [id])
+
+  // Academic batch relationship
+  batchId String? @db.ObjectId
+  batch   Batch?  @relation(fields: [batchId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  // Admission information
+  admissionYear Int?
+  admissionDate DateTime?
+
+  // Existing relationships
   attendance      Attendance[]
   results         Result[]
   loans           Loan[]
@@ -157,6 +177,9 @@ model Student {
   complaints      Complaint[]
   gatePasses      GatePass[]
 
+  @@index([classId])
+  @@index([batchId])
+  @@index([admissionYear])
   @@map("students")
 }
 
@@ -164,34 +187,110 @@ model Student {
 // 4. ACADEMIC STRUCTURE
 // --------------------------------------
 
+// Permanent Program
+// Example: BCA, MCA, BBA, MBA
+// Created only once.
+
 model Class {
-  id          String       @id @default(auto()) @map("_id") @db.ObjectId
-  name        String       @unique
+  id          String  @id @default(auto()) @map("_id") @db.ObjectId
+  name        String  @unique
   description String?
-  teacherId   String?      @db.ObjectId
-  teacher     Teacher?     @relation("ClassTeacher", fields: [teacherId], references: [id])
+
+  // Course configuration
+  durationYears Int?
+
+  // Retained for existing program compatibility.
+  // This represents the original academic start year,
+  // not the start year of every future batch.
+  academicStartYear Int?
+
+  // Automatic yearly batch generation
+  autoCreateBatches Boolean @default(true)
+
+  // Teacher relationship
+  teacherId String?  @db.ObjectId
+  teacher   Teacher? @relation("ClassTeacher", fields: [teacherId], references: [id])
+
+  // Academic relationships
+  batches     Batch[]
   students    Student[]
   subjects    Subject[]
   exams       Exam[]
   semesters   Semester[]
   attendance  Attendance[]
   onlineExams OnlineExam[]
-  createdAt   DateTime     @default(now())
-  updatedAt   DateTime     @updatedAt
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@map("classes")
 }
 
+// --------------------------------------
+// ACADEMIC BATCH
+// --------------------------------------
+
+// Example:
+// BCA 2026-2029
+// BCA 2027-2030
+// BCA 2028-2031
+//
+// All batches belong to the same program.
+
+model Batch {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+
+  name          String
+  admissionYear Int
+
+  // Snapshot of course duration for this batch
+  durationYears Int
+
+  // Total semesters for this batch
+  totalSemesters Int
+
+  // Complete course schedule
+  startDate DateTime
+  endDate   DateTime
+
+  status BatchStatus @default(UPCOMING)
+
+  // Permanent program relationship
+  classId String @db.ObjectId
+  class   Class  @relation(fields: [classId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  // Batch-specific academic records
+  students  Student[]
+  semesters Semester[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Prevent duplicate batches for the same program and year
+  @@unique([classId, admissionYear])
+  @@index([admissionYear])
+  @@index([status])
+  @@map("batches")
+}
+
+// --------------------------------------
+// SUBJECT
+// --------------------------------------
+
 model Subject {
-  id          String       @id @default(auto()) @map("_id") @db.ObjectId
-  name        String
-  code        String
-  classId     String       @db.ObjectId
-  class       Class        @relation(fields: [classId], references: [id])
-  teacherId   String?      @db.ObjectId
-  teacher     Teacher?     @relation(fields: [teacherId], references: [id])
-  semesterId  String?      @db.ObjectId
-  semester    Semester?    @relation(fields: [semesterId], references: [id])
+  id   String @id @default(auto()) @map("_id") @db.ObjectId
+  name String
+  code String
+
+  classId String @db.ObjectId
+  class   Class  @relation(fields: [classId], references: [id])
+
+  teacherId String?  @db.ObjectId
+  teacher   Teacher? @relation(fields: [teacherId], references: [id])
+
+  semesterId String?   @db.ObjectId
+  semester   Semester? @relation(fields: [semesterId], references: [id])
+
   exams       Exam[]
   attendance  Attendance[]
   onlineExams OnlineExam[]
@@ -199,35 +298,79 @@ model Subject {
   @@map("subjects")
 }
 
+// --------------------------------------
+// SEMESTER
+// --------------------------------------
+
+// Each batch has its own semester schedule.
+//
+// Semester 1: August - January
+// Semester 2: February - July
+// Semester 3: August - January
+// And so on until course completion.
+
 model Semester {
-  id        String    @id @default(auto()) @map("_id") @db.ObjectId
-  name      String
+  id   String @id @default(auto()) @map("_id") @db.ObjectId
+  name String
+
+  // Semester number within the batch
+  semesterNumber Int?
+
+  // Automatically calculated semester dates
   startDate DateTime?
   endDate   DateTime?
-  status    String    @default("UPCOMING")
-  classId   String    @db.ObjectId
-  class     Class     @relation(fields: [classId], references: [id])
-  subjects  Subject[]
-  exams     Exam[]
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
 
+  // UPCOMING, ACTIVE or COMPLETED
+  status String @default("UPCOMING")
+
+  // Permanent program relationship
+  classId String @db.ObjectId
+  class   Class  @relation(fields: [classId], references: [id])
+
+  // Academic batch relationship
+  batchId String? @db.ObjectId
+  batch   Batch?  @relation(fields: [batchId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  // Generation key for new semester records.
+  // Example: batchObjectId:1
+  generationKey String?
+
+  // Existing relationships
+  subjects Subject[]
+  exams    Exam[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([classId])
+  @@index([batchId, semesterNumber])
+  @@index([generationKey])
+  @@index([status])
   @@map("semesters")
 }
 
+// --------------------------------------
+// EXAM
+// --------------------------------------
+
 model Exam {
-  id         String   @id @default(auto()) @map("_id") @db.ObjectId
-  name       String
-  date       DateTime
+  id   String   @id @default(auto()) @map("_id") @db.ObjectId
+  name String
+  date DateTime
+
   semesterId String   @db.ObjectId
   semester   Semester @relation(fields: [semesterId], references: [id])
-  classId    String   @db.ObjectId
-  class      Class    @relation(fields: [classId], references: [id])
-  subjectId  String   @db.ObjectId
-  subject    Subject  @relation(fields: [subjectId], references: [id])
-  results    Result[]
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+
+  classId String @db.ObjectId
+  class   Class  @relation(fields: [classId], references: [id])
+
+  subjectId String  @db.ObjectId
+  subject   Subject @relation(fields: [subjectId], references: [id])
+
+  results Result[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@map("exams")
 }
@@ -237,39 +380,47 @@ model Exam {
 // --------------------------------------
 
 model Attendance {
-  id        String           @id @default(auto()) @map("_id") @db.ObjectId
-  date      DateTime         @default(now())
-  status    AttendanceStatus
-  studentId String           @db.ObjectId
-  student   Student          @relation(fields: [studentId], references: [id], onDelete: Cascade)
-  classId   String           @db.ObjectId
-  class     Class            @relation(fields: [classId], references: [id])
-  subjectId String?          @db.ObjectId
-  subject   Subject?         @relation(fields: [subjectId], references: [id])
-  markedBy  String           @db.ObjectId
-  teacher   Teacher          @relation(fields: [markedBy], references: [id])
+  id     String           @id @default(auto()) @map("_id") @db.ObjectId
+  date   DateTime         @default(now())
+  status AttendanceStatus
+
+  studentId String  @db.ObjectId
+  student   Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  classId String @db.ObjectId
+  class   Class  @relation(fields: [classId], references: [id])
+
+  subjectId String?  @db.ObjectId
+  subject   Subject? @relation(fields: [subjectId], references: [id])
+
+  markedBy String  @db.ObjectId
+  teacher  Teacher @relation(fields: [markedBy], references: [id])
 
   @@unique([date, studentId, subjectId])
   @@map("attendance")
 }
 
 model Result {
-  id            String  @id @default(auto()) @map("_id") @db.ObjectId
+  id            String @id @default(auto()) @map("_id") @db.ObjectId
   marksObtained Float
-  totalMarks    Float   @default(100)
-  studentId     String  @db.ObjectId
-  student       Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
-  examId        String  @db.ObjectId
-  exam          Exam    @relation(fields: [examId], references: [id], onDelete: Cascade)
+  totalMarks    Float  @default(100)
+
+  studentId String  @db.ObjectId
+  student   Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  examId String @db.ObjectId
+  exam   Exam   @relation(fields: [examId], references: [id], onDelete: Cascade)
 
   @@unique([examId, studentId])
   @@map("results")
 }
 
 model FeeRecord {
-  id         String    @id @default(auto()) @map("_id") @db.ObjectId
-  studentId  String    @db.ObjectId
-  student    Student   @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+
+  studentId String  @db.ObjectId
+  student   Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
   title      String
   amount     Float
   paidAmount Float     @default(0)
@@ -277,8 +428,9 @@ model FeeRecord {
   paidDate   DateTime?
   status     FeeStatus @default(PENDING)
   orderId    String?   @db.ObjectId
-  createdAt  DateTime  @default(now())
-  updatedAt  DateTime  @updatedAt
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@map("fee_records")
 }
@@ -291,7 +443,7 @@ model InventoryItem {
   id         String      @id @default(auto()) @map("_id") @db.ObjectId
   name       String
   category   String
-  quantity   Int         @default(0)
+  quantity   Int         @default(1)
   price      Float       @default(0.0)
   orderItems OrderItem[]
 
@@ -299,24 +451,28 @@ model InventoryItem {
 }
 
 model Order {
-  id        String      @id @default(auto()) @map("_id") @db.ObjectId
-  orderBy   String      @db.ObjectId
-  total     Float
-  date      DateTime    @default(now())
-  status    OrderStatus @default(PENDING)
-  items     OrderItem[]
-  createdAt DateTime    @default(now())
-  updatedAt DateTime    @updatedAt
+  id      String      @id @default(auto()) @map("_id") @db.ObjectId
+  orderBy String      @db.ObjectId
+  total   Float
+  date    DateTime    @default(now())
+  status  OrderStatus @default(PENDING)
+  items   OrderItem[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@map("orders")
 }
 
 model OrderItem {
-  id       String        @id @default(auto()) @map("_id") @db.ObjectId
-  orderId  String        @db.ObjectId
-  order    Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  itemId   String        @db.ObjectId
-  item     InventoryItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+
+  orderId String @db.ObjectId
+  order   Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  itemId String        @db.ObjectId
+  item   InventoryItem @relation(fields: [itemId], references: [id])
+
   quantity Int
   price    Float
 
@@ -328,14 +484,15 @@ model OrderItem {
 // --------------------------------------
 
 model Book {
-  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  id        String @id @default(auto()) @map("_id") @db.ObjectId
   title     String
   author    String
-  isbn      String   @unique
+  isbn      String @unique
   category  String
-  quantity  Int      @default(1)
-  available Int      @default(1)
+  quantity  Int    @default(1)
+  available Int    @default(1)
   loans     Loan[]
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -343,13 +500,17 @@ model Book {
 }
 
 model Loan {
-  id         String     @id @default(auto()) @map("_id") @db.ObjectId
-  bookId     String     @db.ObjectId
-  book       Book       @relation(fields: [bookId], references: [id], onDelete: Cascade)
-  studentId  String?    @db.ObjectId
-  student    Student?   @relation(fields: [studentId], references: [id])
-  teacherId  String?    @db.ObjectId
-  teacher    Teacher?   @relation(fields: [teacherId], references: [id])
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+
+  bookId String @db.ObjectId
+  book   Book   @relation(fields: [bookId], references: [id], onDelete: Cascade)
+
+  studentId String?  @db.ObjectId
+  student   Student? @relation(fields: [studentId], references: [id])
+
+  teacherId String?  @db.ObjectId
+  teacher   Teacher? @relation(fields: [teacherId], references: [id])
+
   issueDate  DateTime   @default(now())
   dueDate    DateTime
   returnDate DateTime?
@@ -363,11 +524,12 @@ model Loan {
 // --------------------------------------
 
 model Hostel {
-  id        String   @id @default(auto()) @map("_id") @db.ObjectId
-  name      String   @unique
-  type      String // e.g., "BOYS", "GIRLS"
-  capacity  Int
-  rooms     Room[]
+  id       String @id @default(auto()) @map("_id") @db.ObjectId
+  name     String @unique
+  type     String
+  capacity Int
+  rooms    Room[]
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -375,24 +537,29 @@ model Hostel {
 }
 
 model Room {
-  id          String            @id @default(auto()) @map("_id") @db.ObjectId
-  roomNumber  String
-  floor       Int?
-  capacity    Int               @default(1)
-  isAC        Boolean           @default(false)
-  hostelId    String            @db.ObjectId
-  hostel      Hostel            @relation(fields: [hostelId], references: [id], onDelete: Cascade)
+  id         String  @id @default(auto()) @map("_id") @db.ObjectId
+  roomNumber String
+  floor      Int?
+  capacity   Int     @default(1)
+  isAC       Boolean @default(false)
+
+  hostelId String @db.ObjectId
+  hostel   Hostel @relation(fields: [hostelId], references: [id], onDelete: Cascade)
+
   allocations HostelAdmission[]
 
   @@map("rooms")
 }
 
 model HostelAdmission {
-  id            String       @id @default(auto()) @map("_id") @db.ObjectId
-  studentId     String       @unique @db.ObjectId
-  student       Student      @relation(fields: [studentId], references: [id], onDelete: Cascade)
-  roomId        String       @db.ObjectId
-  room          Room         @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+
+  studentId String  @unique @db.ObjectId
+  student   Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  roomId String @db.ObjectId
+  room   Room   @relation(fields: [roomId], references: [id], onDelete: Cascade)
+
   status        HostelStatus @default(OCCUPIED)
   admissionDate DateTime     @default(now())
   checkoutDate  DateTime?
@@ -401,18 +568,22 @@ model HostelAdmission {
 }
 
 model GatePass {
-  id        String         @id @default(auto()) @map("_id") @db.ObjectId
-  studentId String         @db.ObjectId
-  student   Student        @relation(fields: [studentId], references: [id], onDelete: Cascade)
-  reason    String
-  date      DateTime
-  outTime   String
-  inTime    String
-  status    GatePassStatus @default(PENDING)
-  adminId   String?        @db.ObjectId
-  admin     Admin?         @relation(fields: [adminId], references: [id])
-  createdAt DateTime       @default(now())
-  updatedAt DateTime       @updatedAt
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+
+  studentId String  @db.ObjectId
+  student   Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  reason  String
+  date    DateTime
+  outTime String
+  inTime  String
+  status  GatePassStatus @default(PENDING)
+
+  adminId String? @db.ObjectId
+  admin   Admin?  @relation(fields: [adminId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@map("gate_passes")
 }
@@ -422,27 +593,34 @@ model GatePass {
 // --------------------------------------
 
 model Announcement {
-  id       String   @id @default(auto()) @map("_id") @db.ObjectId
-  title    String
-  content  String
-  target   String
-  date     DateTime @default(now())
-  authorId String   @db.ObjectId
-  author   User     @relation(fields: [authorId], references: [id])
+  id      String   @id @default(auto()) @map("_id") @db.ObjectId
+  title   String
+  content String
+  target  String
+  date    DateTime @default(now())
+
+  authorId String @db.ObjectId
+  author   User   @relation(fields: [authorId], references: [id])
 
   @@map("announcements")
 }
+
+// FIXED:
+// Restored subject and description for compatibility
+// with communicationController.ts and hostelController.ts.
 
 model Complaint {
   id          String          @id @default(auto()) @map("_id") @db.ObjectId
   subject     String
   category    String
-  description String
+  description String?
   status      ComplaintStatus @default(PENDING)
-  createdAt   DateTime        @default(now())
-  updatedAt   DateTime        @updatedAt
-  studentId   String          @db.ObjectId
-  student     Student         @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  studentId String  @db.ObjectId
+  student   Student @relation(fields: [studentId], references: [id])
 
   @@map("complaints")
 }
@@ -461,46 +639,55 @@ model Activity {
 // --------------------------------------
 
 model OnlineExam {
-  id          String           @id @default(auto()) @map("_id") @db.ObjectId
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
   title       String
   description String?
   date        DateTime
   duration    Int
-  classId     String           @db.ObjectId
-  class       Class            @relation(fields: [classId], references: [id])
-  subjectId   String           @db.ObjectId
-  subject     Subject          @relation(fields: [subjectId], references: [id])
-  teacherId   String           @db.ObjectId
-  teacher     Teacher          @relation(fields: [teacherId], references: [id])
+
+  classId String @db.ObjectId
+  class   Class  @relation(fields: [classId], references: [id])
+
+  subjectId String  @db.ObjectId
+  subject   Subject @relation(fields: [subjectId], references: [id])
+
+  teacherId String  @db.ObjectId
+  teacher   Teacher @relation(fields: [teacherId], references: [id])
+
   questions   Question[]
   submissions TestSubmission[]
-  createdAt   DateTime         @default(now())
-  updatedAt   DateTime         @updatedAt
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@map("online_exams")
 }
 
 model Question {
-  id            String     @id @default(auto()) @map("_id") @db.ObjectId
+  id            String @id @default(auto()) @map("_id") @db.ObjectId
   questionText  String
   options       String
   correctOption Int
-  marks         Int        @default(1)
-  examId        String     @db.ObjectId
-  exam          OnlineExam @relation(fields: [examId], references: [id], onDelete: Cascade)
+  marks         Int    @default(1)
+
+  examId String     @db.ObjectId
+  exam   OnlineExam @relation(fields: [examId], references: [id], onDelete: Cascade)
 
   @@map("questions")
 }
 
 model TestSubmission {
-  id          String     @id @default(auto()) @map("_id") @db.ObjectId
-  studentId   String     @db.ObjectId
-  student     Student    @relation(fields: [studentId], references: [id], onDelete: Cascade)
-  examId      String     @db.ObjectId
-  exam        OnlineExam @relation(fields: [examId], references: [id], onDelete: Cascade)
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+
+  studentId String  @db.ObjectId
+  student   Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  examId String     @db.ObjectId
+  exam   OnlineExam @relation(fields: [examId], references: [id], onDelete: Cascade)
+
   score       Float
   answers     String
-  submittedAt DateTime   @default(now())
+  submittedAt DateTime @default(now())
 
   @@map("test_submissions")
 }

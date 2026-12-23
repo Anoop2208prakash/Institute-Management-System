@@ -23,14 +23,23 @@ import {
   FaHotel,
   FaBed,
   FaUserShield,
-  FaTicketAlt
+  FaTicketAlt,
+  FaChevronLeft,
+  FaChevronRight
 } from 'react-icons/fa';
 
 import './Sidebar.scss';
 
 // --- THEME BASED LOGOS ---
+
 import lightModeLogo from '../assets/image/banner-logo.png';
 import darkModeLogo from '../assets/image/banner-logo-light.png';
+
+// --- COLLAPSED SIDEBAR LOGO ---
+
+import collapsedLogo from '../assets/image/logo.png';
+
+// --- INTERFACES ---
 
 interface MenuItem {
   path: string;
@@ -53,6 +62,7 @@ interface SidebarProps {
 }
 
 // --- GET CURRENT THEME ---
+
 const getCurrentTheme = (): boolean => {
   return (
     document.documentElement.getAttribute('data-theme') === 'dark' ||
@@ -60,18 +70,23 @@ const getCurrentTheme = (): boolean => {
   );
 };
 
+// --- MAIN SIDEBAR COMPONENT ---
+
 const Sidebar: React.FC<SidebarProps> = ({
   isOpen,
+  toggle,
   role,
   isHostelResident = false
 }) => {
 
   // --- THEME STATE ---
+
   const [isDarkMode, setIsDarkMode] = useState<boolean>(
     getCurrentTheme
   );
 
   // --- WATCH THEME CHANGES ---
+
   useEffect(() => {
     const updateTheme = () => {
       setIsDarkMode(getCurrentTheme());
@@ -96,15 +111,21 @@ const Sidebar: React.FC<SidebarProps> = ({
     };
   }, []);
 
-  // --- SELECT LOGO BASED ON THEME ---
-  const currentLogo = isDarkMode
-    ? darkModeLogo
-    : lightModeLogo;
+  // ------------------------------------------
+  // SELECT LOGO BASED ON SIDEBAR STATE & THEME
+  // ------------------------------------------
+
+  const currentLogo = !isOpen
+    ? collapsedLogo
+    : isDarkMode
+      ? darkModeLogo
+      : lightModeLogo;
 
   // --- SIDEBAR MENU GROUPS ---
+
   const menuGroups: MenuGroup[] = [
     {
-      title: "General",
+      title: 'General',
       items: [
         {
           path: '/dashboard',
@@ -123,11 +144,11 @@ const Sidebar: React.FC<SidebarProps> = ({
           label: 'Announcements',
           icon: <FaBullhorn />,
           roles: ['all']
-        },
+        }
       ]
     },
     {
-      title: "Admission",
+      title: 'Admission',
       items: [
         {
           path: '/new-admission',
@@ -146,11 +167,11 @@ const Sidebar: React.FC<SidebarProps> = ({
           label: 'Inquiries (Leads)',
           icon: <FaEnvelopeOpenText />,
           roles: ['administrator', 'super_admin', 'admin']
-        },
+        }
       ]
     },
     {
-      title: "Academic Management",
+      title: 'Academic Management',
       items: [
         {
           path: '/programs',
@@ -181,13 +202,15 @@ const Sidebar: React.FC<SidebarProps> = ({
           label: 'Staff',
           icon: <FaChalkboardTeacher />,
           roles: ['admin', 'super_admin', 'administrator']
-        },
+        }
       ]
     },
     {
-      title: "Hostel & Residence",
+      title: 'Hostel & Residence',
       items: [
+
         // --- WARDEN / ADMIN ITEMS ---
+
         {
           path: '/hostel-management',
           label: 'Manage Hostel',
@@ -220,6 +243,7 @@ const Sidebar: React.FC<SidebarProps> = ({
         },
 
         // --- STUDENT ITEMS ---
+
         {
           path: '/hostel-portal',
           label: 'My Residence',
@@ -238,11 +262,11 @@ const Sidebar: React.FC<SidebarProps> = ({
           label: 'Apply Gate Pass',
           icon: <FaTicketAlt />,
           roles: ['student']
-        },
+        }
       ]
     },
     {
-      title: "Inventory & Store",
+      title: 'Inventory & Store',
       items: [
         {
           path: '/inventory',
@@ -267,11 +291,11 @@ const Sidebar: React.FC<SidebarProps> = ({
           label: 'My Orders',
           icon: <FaShoppingCart />,
           roles: ['student', 'teacher']
-        },
+        }
       ]
     },
     {
-      title: "Teacher Zone",
+      title: 'Teacher Zone',
       items: [
         {
           path: '/teacher-subjects',
@@ -296,11 +320,11 @@ const Sidebar: React.FC<SidebarProps> = ({
           label: 'Enter Marks',
           icon: <FaPenNib />,
           roles: ['teacher', 'super_admin']
-        },
+        }
       ]
     },
     {
-      title: "Student Zone",
+      title: 'Student Zone',
       items: [
         {
           path: '/my-subjects',
@@ -331,11 +355,11 @@ const Sidebar: React.FC<SidebarProps> = ({
           label: 'Admit Card',
           icon: <FaIdCard />,
           roles: ['student']
-        },
+        }
       ]
     },
     {
-      title: "Library",
+      title: 'Library',
       items: [
         {
           path: '/books',
@@ -354,11 +378,11 @@ const Sidebar: React.FC<SidebarProps> = ({
           label: 'Catalog',
           icon: <FaBook />,
           roles: ['teacher', 'student']
-        },
+        }
       ]
     },
     {
-      title: "System",
+      title: 'System',
       items: [
         {
           path: '/roles',
@@ -371,12 +395,13 @@ const Sidebar: React.FC<SidebarProps> = ({
           label: 'System Logs',
           icon: <FaUserShield />,
           roles: ['super_admin']
-        },
+        }
       ]
     }
   ];
 
   // --- CHECK VISIBLE MENU ITEMS ---
+
   const hasVisibleItems = (groupItems: MenuItem[]) => {
     return groupItems.some(
       item =>
@@ -388,27 +413,70 @@ const Sidebar: React.FC<SidebarProps> = ({
     );
   };
 
+  // --- TOGGLE BUTTON LABEL ---
+
+  const toggleLabel = isOpen
+    ? 'Collapse sidebar'
+    : 'Expand sidebar';
+
   return (
-    <aside className={`sidebar ${!isOpen ? 'collapsed' : ''}`}>
+    <aside
+      className={`sidebar ${!isOpen ? 'collapsed' : ''}`}
+      aria-label="Main sidebar"
+    >
 
       {/* --- SIDEBAR HEADER --- */}
+
       <div className="sidebar-header">
+
         <div className="logo-area">
 
-          {/* --- DYNAMIC THEME LOGO --- */}
+          {/* --- DYNAMIC SIDEBAR LOGO --- */}
+
           <img
             src={currentLogo}
             alt="IMS"
+            draggable={false}
           />
 
         </div>
+
+        {/* --- COLLAPSE / EXPAND BUTTON --- */}
+
+        <button
+          type="button"
+          className="toggle-btn"
+          onClick={toggle}
+          title={toggleLabel}
+          aria-label={toggleLabel}
+          aria-expanded={isOpen}
+          aria-controls="sidebar-navigation"
+        >
+          {isOpen ? (
+            <FaChevronLeft />
+          ) : (
+            <FaChevronRight />
+          )}
+        </button>
+
       </div>
 
       {/* --- SIDEBAR NAVIGATION --- */}
-      <nav className="sidebar-nav">
-        {menuGroups.map((group, idx) => (
+
+      <nav
+        id="sidebar-navigation"
+        className="sidebar-nav"
+        aria-label="Main navigation"
+      >
+
+        {menuGroups.map(group => (
+
           hasVisibleItems(group.items) && (
-            <div key={idx} className="menu-group">
+
+            <div
+              key={group.title}
+              className="menu-group"
+            >
 
               <div className="menu-group-title">
                 {group.title}
@@ -424,22 +492,31 @@ const Sidebar: React.FC<SidebarProps> = ({
                     !item.hideIf
                 )
                 .map(item => (
+
                   <NavLink
                     key={item.path}
                     to={item.path}
                     className={({ isActive }) =>
                       `nav-item ${isActive ? 'active' : ''}`
                     }
-                    title={!isOpen ? item.label : ''}
+                    title={!isOpen ? item.label : undefined}
+                    aria-label={item.label}
                   >
+
                     {item.icon}
+
                     <span>{item.label}</span>
+
                   </NavLink>
+
                 ))}
 
             </div>
+
           )
+
         ))}
+
       </nav>
 
     </aside>

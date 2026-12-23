@@ -1,110 +1,831 @@
 /* client/src/components/Common/CustomSelect.scss */
 
+// =============================================
+// CUSTOM SELECT CONTAINER
+// =============================================
+
 .custom-select-container {
     display: flex;
     flex-direction: column;
     gap: 8px;
+
     width: 100%;
+    min-width: min(160px, 100%);
+    max-width: 100%;
+
+    flex-shrink: 0;
+
     margin-bottom: 1rem;
 
+    box-sizing: border-box;
+
+    // Remove unnecessary spacing for dropdown
+    // filters that do not contain a field label.
+
+    &:not(:has(.custom-label)) {
+        gap: 0;
+        margin-bottom: 0;
+    }
+
+    // =========================================
+    // FIELD LABEL
+    // =========================================
+
     .custom-label {
-        font-size: 0.75rem;
-        font-weight: 700;
-        text-transform: uppercase;
-        color: var(--text-muted-color);
-        letter-spacing: 0.5px;
-        margin-left: 2px;
         display: flex;
         align-items: center;
 
+        min-height: 16px;
+        min-width: 0;
+
+        margin: 0 0 0 2px;
+
+        font-size: 0.75rem;
+        font-weight: 700;
+        line-height: 16px;
+
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+
+        color: var(--text-muted-color);
+
+        overflow-wrap: break-word;
+
         .required {
             color: var(--font-color-danger);
-            /* Themed danger color */
             margin-left: 4px;
             font-size: 1.1em;
+            flex-shrink: 0;
         }
     }
 
-    // 2. The Input Box
-    .MuiOutlinedInput-root {
-        background-color: var(--bg-color);
-        border-radius: 8px;
-        transition: all 0.2s ease-in-out;
-        color: var(--font-color);
+    // =========================================
+    // SEARCHABLE AUTOCOMPLETE
+    // =========================================
 
-        fieldset {
-            border-color: var(--form-input-border-color);
-            border-width: 1px;
+    .custom-select-autocomplete {
+        width: 100%;
+        min-width: 0;
+        max-width: 100%;
+
+        box-sizing: border-box;
+
+        // --- Form Control ---
+
+        .MuiFormControl-root {
+            width: 100%;
+            min-width: 0;
+            max-width: 100%;
+
+            margin: 0;
+
+            box-sizing: border-box;
         }
 
-        // Hover State
-        &:hover fieldset {
-            border-color: var(--primary-color) !important;
-        }
+        // =====================================
+        // INPUT CONTAINER
+        // =====================================
 
-        // Focused State (Fixing hardcoded Blue)
-        &.Mui-focused {
-            background-color: var(--bg-color);
-            /* Maintain theme background */
+        .MuiOutlinedInput-root {
+            position: relative;
 
-            fieldset {
-                border-color: var(--primary-color) !important;
-                border-width: 2px !important;
-                box-shadow: 0 0 0 3px var(--form-focus-outline);
-                /* Use theme focus shadow */
+            display: flex;
+            align-items: center;
+            flex-wrap: nowrap;
+
+            width: 100%;
+            min-width: 0;
+            max-width: 100%;
+
+            height: 44px;
+            min-height: 44px;
+
+            padding: 0 12px;
+
+            border-radius: 8px;
+
+            background-color: var(--bg-secondary-color);
+            color: var(--font-color);
+
+            font-size: 0.95rem;
+
+            box-sizing: border-box;
+
+            transition:
+                border-color 0.2s ease,
+                background-color 0.2s ease;
+
+            // --- Default Border ---
+
+            .MuiOutlinedInput-notchedOutline {
+                border-color: var(--border-light-color);
+                border-width: 1px;
+
+                pointer-events: none;
+            }
+
+            // --- Hover State ---
+
+            &:hover {
+                .MuiOutlinedInput-notchedOutline {
+                    border-color: var(--primary-color);
+                }
+            }
+
+            // --- Focused State ---
+
+            &.Mui-focused {
+                background-color: var(--bg-secondary-color);
+
+                .MuiOutlinedInput-notchedOutline {
+                    border-color: var(--primary-color);
+                    border-width: 1px;
+                }
+            }
+
+            // --- Error State ---
+
+            &.Mui-error {
+                .MuiOutlinedInput-notchedOutline {
+                    border-color: var(--font-color-danger);
+                }
+            }
+
+            // --- Disabled State ---
+
+            &.Mui-disabled {
+                opacity: 0.6;
+                cursor: not-allowed;
+
+                .MuiOutlinedInput-notchedOutline {
+                    border-color: var(--border-light-color);
+                }
+
+                .MuiAutocomplete-input {
+                    cursor: not-allowed;
+
+                    -webkit-text-fill-color:
+                        var(--disabled-text-color);
+                }
+
+                .MuiAutocomplete-popupIndicator,
+                .MuiAutocomplete-clearIndicator {
+                    color: var(--disabled-text-color);
+                }
             }
         }
 
-        // Icon color
-        .MuiSelect-icon {
-            color: var(--secondary-color);
+        // =====================================
+        // INPUT WIDTH & FLEX FIX
+        // =====================================
+
+        .MuiAutocomplete-inputRoot {
+            display: flex;
+            align-items: center;
+            flex-wrap: nowrap;
+
+            width: 100%;
+            min-width: 0;
+
+            box-sizing: border-box;
+
+            // Reserve space for dropdown arrow.
+
+            &:has(.MuiAutocomplete-popupIndicator) {
+                padding-right: 40px;
+            }
+
+            // Reserve space for clear and dropdown icons.
+
+            &:has(.MuiAutocomplete-clearIndicator)
+                :not(.MuiAutocomplete-input) {
+                flex-shrink: 0;
+            }
+
+            &:has(.MuiAutocomplete-clearIndicator) {
+                padding-right: 66px;
+            }
+
+            // =================================
+            // SEARCH INPUT FIELD
+            // =================================
+
+            .MuiAutocomplete-input {
+                display: block;
+
+                flex: 1 1 0;
+
+                width: 100%;
+                min-width: 0 !important;
+                max-width: 100%;
+
+                height: 100%;
+
+                padding: 0 4px !important;
+                margin: 0 !important;
+
+                border: none !important;
+                border-radius: 0;
+
+                background: transparent;
+                color: var(--font-color);
+
+                font-family: inherit;
+                font-size: 0.95rem;
+                font-weight: 400;
+                line-height: normal;
+
+                outline: none;
+                box-shadow: none;
+
+                box-sizing: border-box;
+
+                opacity: 1;
+
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+
+                // --- Placeholder ---
+
+                &::placeholder {
+                    color: var(--form-placeholder-text-color);
+                    opacity: 1;
+
+                    white-space: nowrap;
+                    overflow: hidden;
+                    text-overflow: ellipsis;
+                }
+
+                // --- Focus State ---
+
+                &:focus {
+                    border: none !important;
+                    outline: none;
+                    box-shadow: none !important;
+                    background: transparent;
+                }
+
+                // --- Disabled State ---
+
+                &.Mui-disabled {
+                    -webkit-text-fill-color:
+                        var(--disabled-text-color);
+                }
+
+                // --- Non-searchable Input ---
+
+                &[readonly] {
+                    cursor: pointer;
+                }
+            }
         }
 
-        // Text Style
-        .MuiSelect-select {
-            padding: 10px 14px;
-            font-size: 0.95rem;
-            color: var(--font-color);
+        // =====================================
+        // INPUT LABEL
+        // =====================================
 
-            // Placeholder Style
-            .placeholder-text {
-                color: var(--form-placeholder-text-color);
+        .MuiInputLabel-root {
+            color: var(--form-label-color);
+            font-size: 0.95rem;
+
+            &.Mui-focused {
+                color: var(--primary-color);
+            }
+
+            &.Mui-disabled {
+                color: var(--disabled-text-color);
+            }
+
+            &.Mui-error {
+                color: var(--font-color-danger);
+            }
+        }
+
+        // =====================================
+        // DROPDOWN & CLEAR ICONS
+        // =====================================
+
+        .MuiAutocomplete-endAdornment {
+            position: absolute;
+
+            top: 50%;
+            right: 8px;
+
+            transform: translateY(-50%);
+
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+
+            flex-shrink: 0;
+
+            gap: 2px;
+
+            height: auto;
+
+            margin: 0;
+            padding: 0;
+
+            box-sizing: border-box;
+        }
+
+        .MuiAutocomplete-popupIndicator,
+        .MuiAutocomplete-clearIndicator {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+
+            flex-shrink: 0;
+
+            width: 26px;
+            height: 26px;
+
+            min-width: 26px;
+            min-height: 26px;
+
+            padding: 3px;
+            margin: 0;
+
+            color: var(--text-muted-color);
+
+            border-radius: 50%;
+
+            box-sizing: border-box;
+
+            transition:
+                background-color 0.2s ease,
+                color 0.2s ease;
+
+            &:hover {
+                background-color:
+                    var(--dashboard-header-icon-bg-color);
+
+                color: var(--primary-color);
+            }
+
+            &.Mui-disabled {
+                color: var(--disabled-text-color);
+            }
+
+            .MuiSvgIcon-root {
+                color: inherit;
+                flex-shrink: 0;
+            }
+        }
+
+        // --- Dropdown Arrow ---
+
+        .MuiAutocomplete-popupIndicator {
+            .MuiSvgIcon-root {
+                font-size: 1.4rem;
+            }
+        }
+
+        // --- Clear Selection Icon ---
+
+        .MuiAutocomplete-clearIndicator {
+            .MuiSvgIcon-root {
+                font-size: 1.1rem;
+            }
+        }
+
+        .MuiSvgIcon-root {
+            color: var(--text-muted-color);
+        }
+
+        // =====================================
+        // INPUT LOADING INDICATOR
+        // =====================================
+
+        .custom-select-input-loader {
+            position: absolute;
+
+            top: 50%;
+            right: 40px;
+
+            margin-top: -8.5px;
+
+            color: var(--primary-color);
+
+            pointer-events: none;
+
+            flex-shrink: 0;
+        }
+
+        // Reserve space for the loading indicator
+        // when only the dropdown arrow is visible.
+
+        .MuiOutlinedInput-root:has(
+            .custom-select-input-loader
+        ) {
+            padding-right: 66px;
+        }
+
+        // Reserve additional space when both
+        // clear and dropdown icons are present.
+
+        .MuiOutlinedInput-root:has(
+            .custom-select-input-loader
+        ):has(
+            .MuiAutocomplete-clearIndicator
+        ) {
+            padding-right: 92px;
+
+            .custom-select-input-loader {
+                right: 66px;
             }
         }
     }
 }
 
-// 3. Dropdown Menu (Popup)
-.custom-select-menu-paper {
+// =============================================
+// AUTOCOMPLETE DROPDOWN POPPER
+// =============================================
+
+.MuiAutocomplete-popper:has(.custom-select-menu-paper) {
+    min-width: min(180px, calc(100vw - 24px));
+
+    max-width: calc(100vw - 24px);
+
+    box-sizing: border-box;
+}
+
+// =============================================
+// AUTOCOMPLETE DROPDOWN POPUP
+// Outside container because MUI uses a portal.
+// =============================================
+
+.custom-select-menu-paper.MuiPaper-root {
+    width: 100%;
+
+    min-width: 0;
+    max-width: 100%;
+
     background-color: var(--dropdown-content-bg) !important;
+
+    color: var(--font-color);
+
     border: 1px solid var(--dropdown-content-border) !important;
-    box-shadow: var(--dropdown-box-shadow) !important;
+
     border-radius: 8px !important;
+
+    box-shadow: var(--dropdown-box-shadow) !important;
+
     margin-top: 6px;
 
-    .MuiMenuItem-root {
-        font-size: 0.9rem;
-        padding: 10px 16px;
-        margin: 4px;
-        border-radius: 6px;
-        color: var(--font-color);
-        transition: background-color 0.2s ease;
+    overflow: hidden;
 
-        &:hover {
-            background-color: var(--dropdown-item-hover-bg) !important;
-            color: var(--dropdown-item-hover-color) !important;
+    box-sizing: border-box;
+
+    // =========================================
+    // DROPDOWN LIST
+    // =========================================
+
+    .MuiAutocomplete-listbox {
+        width: 100%;
+        min-width: 0;
+
+        max-height: 280px;
+
+        padding: 6px;
+        margin: 0;
+
+        background-color: var(--dropdown-content-bg);
+
+        overflow-x: hidden;
+        overflow-y: auto;
+
+        box-sizing: border-box;
+
+        // =====================================
+        // CUSTOM SCROLLBAR
+        // =====================================
+
+        scrollbar-width: thin;
+
+        scrollbar-color:
+            var(--scrollbar-thumb-bg)
+            var(--scrollbar-track-bg);
+
+        &::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
         }
 
-        &.Mui-selected {
-            background-color: var(--active-menu-bg-color) !important;
-            /* Use theme active bg */
-            color: var(--primary-color) !important;
-            font-weight: 600;
+        &::-webkit-scrollbar-track {
+            background-color: var(--scrollbar-track-bg);
+            border-radius: 6px;
+        }
+
+        &::-webkit-scrollbar-thumb {
+            background-color: var(--scrollbar-thumb-bg);
+            border-radius: 6px;
 
             &:hover {
-                background-color: var(--dropdown-item-hover-bg) !important;
-                color: var(--dropdown-item-hover-color) !important;
+                background-color:
+                    var(--scrollbar-thumb-hover-bg);
             }
+        }
+
+        // =====================================
+        // DROPDOWN OPTIONS
+        // =====================================
+
+        .MuiAutocomplete-option {
+            display: flex;
+            align-items: center;
+            justify-content: flex-start;
+
+            width: 100%;
+            min-width: 0;
+            max-width: 100%;
+
+            min-height: 44px;
+
+            padding: 10px 12px;
+            margin: 2px 0;
+
+            border-radius: 6px;
+
+            color: var(--font-color);
+
+            font-size: 0.9rem;
+            line-height: 1.4;
+
+            cursor: pointer;
+
+            // Allow long labels to wrap naturally,
+            // but prevent unnecessary character breaking.
+
+            white-space: normal;
+            word-break: normal;
+            overflow-wrap: break-word;
+
+            box-sizing: border-box;
+
+            transition:
+                background-color 0.15s ease,
+                color 0.15s ease;
+
+            // --- Hover State ---
+
+            &:hover,
+            &.Mui-focused,
+            &.Mui-focusVisible {
+                background-color:
+                    var(--bg-secondary-color);
+            }
+
+            // --- Selected Option ---
+
+            &[aria-selected="true"] {
+                background-color:
+                    var(--card-bg-primary);
+
+                color: var(--primary-color);
+
+                .custom-select-option-label {
+                    color: var(--primary-color);
+                    font-weight: 600;
+                }
+            }
+
+            // --- Selected & Focused ---
+
+            &[aria-selected="true"].Mui-focused,
+            &[aria-selected="true"].Mui-focusVisible {
+                background-color:
+                    var(--card-bg-primary);
+            }
+
+            // --- Disabled Option ---
+
+            &[aria-disabled="true"] {
+                opacity: 0.6;
+                cursor: not-allowed;
+            }
+
+            // =================================
+            // OPTION CONTENT
+            // =================================
+
+            .custom-select-option {
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+
+                flex: 1 1 auto;
+
+                gap: 4px;
+
+                width: 100%;
+                min-width: 0;
+                max-width: 100%;
+
+                box-sizing: border-box;
+
+                .custom-select-option-label {
+                    display: block;
+
+                    width: 100%;
+                    min-width: 0;
+                    max-width: 100%;
+
+                    color: var(--font-color);
+
+                    font-size: 0.9rem;
+                    font-weight: 500;
+
+                    line-height: 1.4;
+
+                    white-space: normal;
+                    word-break: normal;
+                    overflow-wrap: break-word;
+
+                    box-sizing: border-box;
+                }
+            }
+        }
+    }
+
+    // =========================================
+    // NO MATCHING RESULTS
+    // =========================================
+
+    .MuiAutocomplete-noOptions {
+        width: 100%;
+
+        padding: 0;
+
+        color: var(--text-muted-color);
+
+        background-color:
+            var(--dropdown-content-bg);
+
+        box-sizing: border-box;
+
+        .custom-select-no-options {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            width: 100%;
+            min-width: 0;
+
+            min-height: 56px;
+
+            padding: 16px 12px;
+
+            font-size: 0.85rem;
+            font-weight: 400;
+
+            color: var(--text-muted-color);
+
+            text-align: center;
+            white-space: normal;
+
+            word-break: normal;
+            overflow-wrap: break-word;
+
+            box-sizing: border-box;
+        }
+    }
+
+    // =========================================
+    // DATABASE SEARCH LOADING STATE
+    // =========================================
+
+    .MuiAutocomplete-loading {
+        width: 100%;
+
+        padding: 0;
+
+        color: var(--text-muted-color);
+
+        background-color:
+            var(--dropdown-content-bg);
+
+        box-sizing: border-box;
+
+        .custom-select-loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            gap: 10px;
+
+            width: 100%;
+            min-width: 0;
+
+            min-height: 56px;
+
+            padding: 16px 12px;
+
+            color: var(--text-muted-color);
+
+            font-size: 0.85rem;
+            font-weight: 400;
+
+            text-align: center;
+
+            box-sizing: border-box;
+
+            .MuiCircularProgress-root {
+                color: var(--primary-color);
+                flex-shrink: 0;
+            }
+
+            span {
+                min-width: 0;
+
+                white-space: normal;
+                overflow-wrap: break-word;
+            }
+        }
+    }
+}
+
+// =============================================
+// MOBILE RESPONSIVE STYLES
+// =============================================
+
+@media (max-width: 768px) {
+
+    .custom-select-container {
+        width: 100%;
+
+        min-width: min(160px, 100%);
+        max-width: 100%;
+
+        .custom-select-autocomplete {
+
+            .MuiOutlinedInput-root {
+                height: 44px;
+                min-height: 44px;
+            }
+
+            .MuiAutocomplete-inputRoot {
+
+                .MuiAutocomplete-input {
+                    font-size: 0.9rem;
+                }
+            }
+        }
+    }
+
+    .MuiAutocomplete-popper:has(.custom-select-menu-paper) {
+        min-width: min(180px, calc(100vw - 24px));
+
+        max-width: calc(100vw - 24px);
+    }
+
+    .custom-select-menu-paper.MuiPaper-root {
+
+        .MuiAutocomplete-listbox {
+            max-height: 240px;
+
+            .MuiAutocomplete-option {
+                min-height: 44px;
+
+                padding: 10px 12px;
+
+                font-size: 0.85rem;
+
+                .custom-select-option {
+
+                    .custom-select-option-label {
+                        font-size: 0.85rem;
+                    }
+                }
+            }
+        }
+    }
+}
+
+// =============================================
+// SMALL MOBILE RESPONSIVE STYLES
+// =============================================
+
+@media (max-width: 480px) {
+
+    .custom-select-container {
+
+        .custom-select-autocomplete {
+
+            .MuiAutocomplete-inputRoot {
+
+                .MuiAutocomplete-input {
+                    font-size: 0.85rem;
+                }
+            }
+        }
+    }
+
+    .custom-select-menu-paper.MuiPaper-root {
+
+        .MuiAutocomplete-listbox {
+            max-height: 220px;
         }
     }
 }
