@@ -141,7 +141,7 @@ export const CreateSubjectModal: React.FC<
 
       try {
 
-        const token = localStorage.getItem('token');
+        const token = sessionStorage.getItem('token');
 
         const headers = {
           Authorization: `Bearer ${token}`

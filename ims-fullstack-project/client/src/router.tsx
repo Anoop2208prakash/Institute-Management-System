@@ -1,4 +1,5 @@
 // client/src/router.tsx
+
 import { createBrowserRouter } from 'react-router-dom';
 import ProtectedRoute from './components/common/ProtectedRoute';
 
@@ -9,7 +10,9 @@ import MainLayout from './layouts/MainLayout';
 import IDCardPage from './pages/IDCardPage';
 import ProfilePage from './pages/ProfilePage';
 
-// Admin Pages
+// ------------------------------------------
+// ADMIN PAGES
+// ------------------------------------------
 import RoleManagement from './pages/admin/RoleManagement';
 import StaffList from './pages/admin/StaffList';
 import ClassManager from './pages/admin/academic/ClassManager';
@@ -21,12 +24,16 @@ import OrderList from './pages/admin/inventory/OrderList';
 import AnnouncementManager from './pages/admin/communication/AnnouncementManager';
 import SystemLogsPage from './pages/admin/SystemLogsPage';
 
-// Admin Admission Pages
+// ------------------------------------------
+// ADMIN ADMISSION PAGES
+// ------------------------------------------
 import NewAdmissionPage from './pages/admin/admission/NewAdmissionPage';
 import AdmissionList from './pages/admin/admission/AdmissionList';
 import InquiryList from './pages/admin/admission/InquiryList';
 
-// Admin Hostel Management Pages
+// ------------------------------------------
+// ADMIN HOSTEL MANAGEMENT PAGES
+// ------------------------------------------
 import HostelManagement from './pages/admin/hostel/HostelManagement';
 import RoomAllocation from './pages/admin/hostel/RoomAllocation';
 import ViewHostelStudents from './pages/admin/hostel/ViewHostelStudents';
@@ -34,18 +41,24 @@ import ManageGatePasses from './pages/admin/hostel/ManageGatePasses';
 import ViewComplaints from './pages/admin/hostel/ViewComplaints';
 import GatePassHistory from './pages/admin/hostel/GatePassHistory';
 
-// Librarian Pages
+// ------------------------------------------
+// LIBRARIAN PAGES
+// ------------------------------------------
 import BookList from './pages/librarian/BookList';
 import LoanManager from './pages/librarian/LoanManager';
 
-// Teacher Pages
+// ------------------------------------------
+// TEACHER PAGES
+// ------------------------------------------
 import EnterMarks from './pages/teacher/EnterMarks';
 import AttendanceManager from './pages/teacher/AttendanceManager';
 import TeacherSubjects from './pages/teacher/TeacherSubjects';
 import OnlineTestManager from './pages/teacher/OnlineTestManager';
 import { AddQuestionsStepper } from './pages/teacher/AddQuestionsStepper';
 
-// Student Pages
+// ------------------------------------------
+// STUDENT PAGES
+// ------------------------------------------
 import StationeryStore from './pages/student/StationeryStore';
 import AdmitCardPage from './pages/student/AdmitCardPage';
 import MySubjects from './pages/student/MySubjects';
@@ -57,38 +70,103 @@ import HostelPortal from './pages/student/HostelPortal';
 import MyComplaints from './pages/student/MyComplaints';
 import ApplyGatePass from './pages/student/ApplyGatePass';
 
+// ------------------------------------------
+// PUBLIC PAGES
+// ------------------------------------------
 import LandingPage from './pages/LandingPage';
 import NotFoundPage from './pages/NotFoundPage';
 
-const ADMIN_ROLES = ['SUPER ADMIN', 'ADMIN', 'ADMINISTRATOR'];
-const HOSTEL_ROLES = ['SUPER ADMIN', 'ADMIN', 'ADMINISTRATOR', 'WARDEN'];
-const LIBRARIAN_ROLES = ['SUPER ADMIN', 'ADMIN', 'ADMINISTRATOR', 'LIBRARIAN'];
-const TEACHER_ROLES = ['SUPER ADMIN', 'ADMIN', 'ADMINISTRATOR', 'TEACHER'];
-const STUDENT_ROLES = ['STUDENT'];
+// ------------------------------------------
+// ROLE-BASED ACCESS CONFIGURATION
+// ------------------------------------------
+const ADMIN_ROLES = [
+  'SUPER ADMIN',
+  'ADMIN',
+  'ADMINISTRATOR'
+];
 
+const HOSTEL_ROLES = [
+  'SUPER ADMIN',
+  'ADMIN',
+  'ADMINISTRATOR',
+  'WARDEN'
+];
+
+const LIBRARIAN_ROLES = [
+  'SUPER ADMIN',
+  'ADMIN',
+  'ADMINISTRATOR',
+  'LIBRARIAN'
+];
+
+const TEACHER_ROLES = [
+  'SUPER ADMIN',
+  'ADMIN',
+  'ADMINISTRATOR',
+  'TEACHER'
+];
+
+const STUDENT_ROLES = [
+  'STUDENT'
+];
+
+// ------------------------------------------
+// APPLICATION ROUTER
+// ------------------------------------------
 export const router = createBrowserRouter([
+
+  // ------------------------------------------
+  // PUBLIC ROUTES
+  // ------------------------------------------
   {
     path: '/',
     element: <LandingPage />,
   },
+
   {
     path: '/login',
     element: <Login />,
   },
 
-  // PROTECTED ROUTES WRAPPED IN MAIN LAYOUT
+  // ------------------------------------------
+  // PROTECTED APPLICATION ROUTES
+  // ------------------------------------------
+  // ProtectedRoute validates the authentication
+  // state provided by AuthContext.
+  //
+  // AuthContext stores authentication data
+  // in sessionStorage.
+  // ------------------------------------------
   {
     element: (
       <ProtectedRoute>
         <MainLayout />
       </ProtectedRoute>
     ),
-    children: [
-      { path: '/dashboard', element: <Dashboard /> },
-      { path: '/profile', element: <ProfilePage /> },
-      { path: '/id-card', element: <IDCardPage /> },
 
-      // --- ADMIN MODULES ---
+    children: [
+
+      // ------------------------------------------
+      // COMMON AUTHENTICATED ROUTES
+      // ------------------------------------------
+      {
+        path: '/dashboard',
+        element: <Dashboard />,
+      },
+
+      {
+        path: '/profile',
+        element: <ProfilePage />,
+      },
+
+      {
+        path: '/id-card',
+        element: <IDCardPage />,
+      },
+
+      // ------------------------------------------
+      // ADMIN MODULES
+      // ------------------------------------------
       {
         path: '/staff-register',
         element: (
@@ -97,6 +175,7 @@ export const router = createBrowserRouter([
           </ProtectedRoute>
         ),
       },
+
       {
         path: '/roles',
         element: (
@@ -105,6 +184,7 @@ export const router = createBrowserRouter([
           </ProtectedRoute>
         ),
       },
+
       {
         path: '/staff',
         element: (
@@ -113,6 +193,7 @@ export const router = createBrowserRouter([
           </ProtectedRoute>
         ),
       },
+
       {
         path: '/new-admission',
         element: (
@@ -121,6 +202,7 @@ export const router = createBrowserRouter([
           </ProtectedRoute>
         ),
       },
+
       {
         path: '/view-admission',
         element: (
@@ -129,6 +211,7 @@ export const router = createBrowserRouter([
           </ProtectedRoute>
         ),
       },
+
       {
         path: '/programs',
         element: (
@@ -137,6 +220,7 @@ export const router = createBrowserRouter([
           </ProtectedRoute>
         ),
       },
+
       {
         path: '/semesters',
         element: (
@@ -145,6 +229,7 @@ export const router = createBrowserRouter([
           </ProtectedRoute>
         ),
       },
+
       {
         path: '/subjects',
         element: (
@@ -153,6 +238,7 @@ export const router = createBrowserRouter([
           </ProtectedRoute>
         ),
       },
+
       {
         path: '/exams',
         element: (
@@ -161,6 +247,7 @@ export const router = createBrowserRouter([
           </ProtectedRoute>
         ),
       },
+
       {
         path: '/inventory',
         element: (
@@ -169,6 +256,7 @@ export const router = createBrowserRouter([
           </ProtectedRoute>
         ),
       },
+
       {
         path: '/orders',
         element: (
@@ -177,6 +265,7 @@ export const router = createBrowserRouter([
           </ProtectedRoute>
         ),
       },
+
       {
         path: '/announcements',
         element: (
@@ -185,6 +274,7 @@ export const router = createBrowserRouter([
           </ProtectedRoute>
         ),
       },
+
       {
         path: '/activity-logs',
         element: (
@@ -193,6 +283,7 @@ export const router = createBrowserRouter([
           </ProtectedRoute>
         ),
       },
+
       {
         path: '/inquiries',
         element: (
@@ -202,7 +293,9 @@ export const router = createBrowserRouter([
         ),
       },
 
-      // --- HOSTEL MODULE ROUTES ---
+      // ------------------------------------------
+      // HOSTEL MANAGEMENT ROUTES
+      // ------------------------------------------
       {
         path: '/hostel-management',
         element: (
@@ -211,6 +304,7 @@ export const router = createBrowserRouter([
           </ProtectedRoute>
         ),
       },
+
       {
         path: '/room-allocation',
         element: (
@@ -219,6 +313,7 @@ export const router = createBrowserRouter([
           </ProtectedRoute>
         ),
       },
+
       {
         path: '/view-students',
         element: (
@@ -227,6 +322,7 @@ export const router = createBrowserRouter([
           </ProtectedRoute>
         ),
       },
+
       {
         path: '/manage-gatepasses',
         element: (
@@ -235,6 +331,7 @@ export const router = createBrowserRouter([
           </ProtectedRoute>
         ),
       },
+
       {
         path: '/view-complaints',
         element: (
@@ -243,6 +340,7 @@ export const router = createBrowserRouter([
           </ProtectedRoute>
         ),
       },
+
       {
         path: '/gatepass-history',
         element: (
@@ -252,7 +350,9 @@ export const router = createBrowserRouter([
         ),
       },
 
-      // --- STUDENT HOSTEL ROUTES ---
+      // ------------------------------------------
+      // STUDENT HOSTEL ROUTES
+      // ------------------------------------------
       {
         path: '/hostel-portal',
         element: (
@@ -261,6 +361,7 @@ export const router = createBrowserRouter([
           </ProtectedRoute>
         ),
       },
+
       {
         path: '/my-complaints',
         element: (
@@ -269,6 +370,7 @@ export const router = createBrowserRouter([
           </ProtectedRoute>
         ),
       },
+
       {
         path: '/apply-gatepass',
         element: (
@@ -278,7 +380,9 @@ export const router = createBrowserRouter([
         ),
       },
 
-      // --- LIBRARIAN ROUTES ---
+      // ------------------------------------------
+      // LIBRARIAN ROUTES
+      // ------------------------------------------
       {
         path: '/books',
         element: (
@@ -287,6 +391,7 @@ export const router = createBrowserRouter([
           </ProtectedRoute>
         ),
       },
+
       {
         path: '/loans',
         element: (
@@ -295,16 +400,25 @@ export const router = createBrowserRouter([
           </ProtectedRoute>
         ),
       },
+
       {
         path: '/library-catalog',
         element: (
-          <ProtectedRoute allowedRoles={[...LIBRARIAN_ROLES, ...STUDENT_ROLES, ...TEACHER_ROLES]}>
+          <ProtectedRoute
+            allowedRoles={[
+              ...LIBRARIAN_ROLES,
+              ...STUDENT_ROLES,
+              ...TEACHER_ROLES
+            ]}
+          >
             <BookList />
           </ProtectedRoute>
         ),
       },
 
-      // --- TEACHER ROUTES ---
+      // ------------------------------------------
+      // TEACHER ROUTES
+      // ------------------------------------------
       {
         path: '/teacher-subjects',
         element: (
@@ -313,6 +427,7 @@ export const router = createBrowserRouter([
           </ProtectedRoute>
         ),
       },
+
       {
         path: '/attendance',
         element: (
@@ -321,6 +436,7 @@ export const router = createBrowserRouter([
           </ProtectedRoute>
         ),
       },
+
       {
         path: '/enter-marks',
         element: (
@@ -329,6 +445,7 @@ export const router = createBrowserRouter([
           </ProtectedRoute>
         ),
       },
+
       {
         path: '/online-tests',
         element: (
@@ -337,6 +454,7 @@ export const router = createBrowserRouter([
           </ProtectedRoute>
         ),
       },
+
       {
         path: '/teacher/tests/:id/questions',
         element: (
@@ -351,15 +469,23 @@ export const router = createBrowserRouter([
         ),
       },
 
-      // --- STUDENT ROUTES ---
+      // ------------------------------------------
+      // STUDENT ROUTES
+      // ------------------------------------------
       {
         path: '/stationery',
         element: (
-          <ProtectedRoute allowedRoles={[...STUDENT_ROLES, ...ADMIN_ROLES]}>
+          <ProtectedRoute
+            allowedRoles={[
+              ...STUDENT_ROLES,
+              ...ADMIN_ROLES
+            ]}
+          >
             <StationeryStore />
           </ProtectedRoute>
         ),
       },
+
       {
         path: '/admit-card',
         element: (
@@ -368,6 +494,7 @@ export const router = createBrowserRouter([
           </ProtectedRoute>
         ),
       },
+
       {
         path: '/my-subjects',
         element: (
@@ -376,6 +503,7 @@ export const router = createBrowserRouter([
           </ProtectedRoute>
         ),
       },
+
       {
         path: '/my-attendance',
         element: (
@@ -384,6 +512,7 @@ export const router = createBrowserRouter([
           </ProtectedRoute>
         ),
       },
+
       {
         path: '/my-results',
         element: (
@@ -392,6 +521,7 @@ export const router = createBrowserRouter([
           </ProtectedRoute>
         ),
       },
+
       {
         path: '/my-invoices',
         element: (
@@ -400,6 +530,7 @@ export const router = createBrowserRouter([
           </ProtectedRoute>
         ),
       },
+
       {
         path: '/my-orders',
         element: (
@@ -408,12 +539,16 @@ export const router = createBrowserRouter([
           </ProtectedRoute>
         ),
       },
+
     ],
   },
 
-  // 404 Route
+  // ------------------------------------------
+  // 404 NOT FOUND ROUTE
+  // ------------------------------------------
   {
     path: '*',
     element: <NotFoundPage />,
   },
+
 ]);

@@ -73,7 +73,7 @@ const BookList: React.FC = () => {
   const fetchBooks = useCallback(async () => {
     setIsLoading(true);
     try {
-      const token = localStorage.getItem('token'); // <--- Get Token
+      const token = sessionStorage.getItem('token'); // <--- Get Token
       const res = await fetch(`${API_BASE_URL}/api/library/books`, {
           headers: { 'Authorization': `Bearer ${token}` } // <--- Send Token
       });
@@ -98,7 +98,7 @@ const BookList: React.FC = () => {
   const handleAddBook = async (bookData: NewBookData) => {
     setIsCreating(true);
     try {
-        const token = localStorage.getItem('token');
+        const token = sessionStorage.getItem('token');
         const res = await fetch(`${API_BASE_URL}/api/library/books`, {
             method: 'POST',
             headers: {
@@ -133,7 +133,7 @@ const BookList: React.FC = () => {
       if(!bookToDelete) return;
       setIsDeleting(true);
       try {
-          const token = localStorage.getItem('token');
+          const token = sessionStorage.getItem('token');
           const res = await fetch(`${API_BASE_URL}/api/library/books/${bookToDelete.id}`, { 
               method: 'DELETE',
               headers: { 'Authorization': `Bearer ${token}` } // <--- Send Token

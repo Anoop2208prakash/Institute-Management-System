@@ -360,7 +360,7 @@ const API_BASE_URL = (
 Example API request:
 
 ```ts
-const token = localStorage.getItem('token');
+const token = sessionStorage.getItem('token');
 
 const response = await fetch(
     `${API_BASE_URL}/api/profile/me`,

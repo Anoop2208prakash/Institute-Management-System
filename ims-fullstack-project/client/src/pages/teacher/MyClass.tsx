@@ -31,7 +31,7 @@ const MyClass: React.FC = () => {
   useEffect(() => {
     const fetchClasses = async () => {
         try {
-            const token = localStorage.getItem('token');
+            const token = sessionStorage.getItem('token');
             const res = await fetch(`${API_BASE_URL}/api/teacher/my-class`, {
                 headers: { 'Authorization': `Bearer ${token}` }
             });

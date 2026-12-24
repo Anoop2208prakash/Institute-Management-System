@@ -60,7 +60,7 @@ const EnterMarks: React.FC = () => {
     // 1. Fetch Exams
     useEffect(() => {
         const fetchExams = async () => {
-            const token = localStorage.getItem('token');
+            const token = sessionStorage.getItem('token');
 
             if (!token) return;
 
@@ -99,7 +99,7 @@ const EnterMarks: React.FC = () => {
         const fetchSheet = async () => {
             setLoading(true);
 
-            const token = localStorage.getItem('token');
+            const token = sessionStorage.getItem('token');
 
             try {
                 const res = await fetch(
@@ -148,7 +148,7 @@ const EnterMarks: React.FC = () => {
 
     // 5. Save Marks
     const handleSave = async () => {
-        const token = localStorage.getItem('token');
+        const token = sessionStorage.getItem('token');
 
         try {
             const res = await fetch(

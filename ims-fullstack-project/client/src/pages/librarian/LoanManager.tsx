@@ -440,7 +440,7 @@ const LoanManager: React.FC = () => {
 
     // --- AUTHENTICATION TOKEN ---
 
-    const token = localStorage.getItem('token');
+    const token = sessionStorage.getItem('token');
 
     // --- REFS ---
 

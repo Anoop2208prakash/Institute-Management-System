@@ -75,7 +75,7 @@ const AnnouncementManager: React.FC = () => {
   const handleCreate = async (data: AnnouncementData) => {
     setIsCreating(true);
     try {
-        const token = localStorage.getItem('token');
+        const token = sessionStorage.getItem('token');
         const res = await fetch(`${API_BASE_URL}/api/announcements`, {
             method: 'POST',
             headers: {
@@ -103,7 +103,7 @@ const AnnouncementManager: React.FC = () => {
   const handleDelete = async () => {
     setIsDeleting(true);
     try {
-        const token = localStorage.getItem('token');
+        const token = sessionStorage.getItem('token');
         const res = await fetch(`${API_BASE_URL}/api/announcements/${deleteModal.id}`, { 
             method: 'DELETE',
             headers: { 'Authorization': `Bearer ${token}` } 

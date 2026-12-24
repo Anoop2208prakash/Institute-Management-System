@@ -47,7 +47,7 @@ const RoomAllocation: React.FC = () => {
   const [page, setPage] = useState(1);
   const rowsPerPage = 4;
 
-  const token = localStorage.getItem('token');
+  const token = sessionStorage.getItem('token');
 
   const fetchData = useCallback(async (isManualSync = false) => {
     if (!token) return;

@@ -24,7 +24,7 @@ const RecentActivity: React.FC = () => {
   useEffect(() => {
     const fetchActivity = async () => {
       setIsLoading(true);
-      const token = localStorage.getItem('token');
+      const token = sessionStorage.getItem('token');
 
       try {
         const res = await fetch(`${API_BASE_URL}/api/activity`, {

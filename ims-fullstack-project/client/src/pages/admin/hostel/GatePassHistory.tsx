@@ -32,7 +32,7 @@ const GatePassHistory: React.FC = () => {
     const [loading, setLoading] = useState(true);
     
     const navigate = useNavigate();
-    const token = localStorage.getItem('token');
+    const token = sessionStorage.getItem('token');
 
     const fetchHistory = useCallback(async () => {
         setLoading(true);

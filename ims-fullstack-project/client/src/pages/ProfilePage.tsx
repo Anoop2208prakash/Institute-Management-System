@@ -193,7 +193,7 @@ const ProfilePage: React.FC = () => {
     try {
       setFetchError('');
 
-      const token = localStorage.getItem('token');
+      const token = sessionStorage.getItem('token');
 
       if (!token) {
         throw new Error(
@@ -465,7 +465,7 @@ const ProfilePage: React.FC = () => {
   // VALIDATE PROFILE FORM
   // ------------------------------------------
   const validateForm = (): boolean => {
-    const token = localStorage.getItem('token');
+    const token = sessionStorage.getItem('token');
 
     if (!token) {
       showToast(
@@ -540,7 +540,7 @@ const ProfilePage: React.FC = () => {
       return;
     }
 
-    const token = localStorage.getItem('token');
+    const token = sessionStorage.getItem('token');
 
     setIsSaving(true);
 

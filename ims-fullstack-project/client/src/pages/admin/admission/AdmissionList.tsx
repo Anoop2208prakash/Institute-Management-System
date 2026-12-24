@@ -56,7 +56,7 @@ const EditStudentModal: React.FC<EditModalProps> = ({ isOpen, onClose, student, 
 
     useEffect(() => {
         if (isOpen) {
-            const token = localStorage.getItem('token');
+            const token = sessionStorage.getItem('token');
             fetch(`${API_BASE_URL}/api/classes`, {
                 headers: { 'Authorization': `Bearer ${token}` }
             })
@@ -171,7 +171,7 @@ const AdmissionList: React.FC = () => {
   const fetchStudents = useCallback(async () => {
     setLoading(true);
     try {
-      const token = localStorage.getItem('token');
+      const token = sessionStorage.getItem('token');
       const res = await fetch(`${API_BASE_URL}/api/students`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
@@ -200,7 +200,7 @@ const AdmissionList: React.FC = () => {
       if (!studentToEdit) return;
       setIsProcessing(true);
       try {
-          const token = localStorage.getItem('token');
+          const token = sessionStorage.getItem('token');
           const res = await fetch(`${API_BASE_URL}/api/students/${studentToEdit.id}`, {
               method: 'PUT',
               headers: { 
@@ -234,7 +234,7 @@ const AdmissionList: React.FC = () => {
     if (!studentToDelete) return;
     setIsProcessing(true);
     try {
-      const token = localStorage.getItem('token');
+      const token = sessionStorage.getItem('token');
       const res = await fetch(`${API_BASE_URL}/api/students/${studentToDelete.id}`, {
         method: 'DELETE',
         headers: { 'Authorization': `Bearer ${token}` }

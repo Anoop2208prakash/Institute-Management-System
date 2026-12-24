@@ -81,7 +81,7 @@ const StationeryStore: React.FC = () => {
     const handleConfirmCheckout = async () => {
         setIsLoading(true);
         try {
-            const token = localStorage.getItem('token');
+            const token = sessionStorage.getItem('token');
             const userStr = localStorage.getItem('user');
             if(!userStr) return;
             const userId = JSON.parse(userStr).id;

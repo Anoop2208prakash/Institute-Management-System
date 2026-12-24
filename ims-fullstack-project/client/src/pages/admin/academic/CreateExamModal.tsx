@@ -46,7 +46,7 @@ export const CreateExamModal: React.FC<CreateExamModalProps> = ({
   // Fetch Data (With Auth Header)
   useEffect(() => {
     if (isOpen) {
-        const token = localStorage.getItem('token');
+        const token = sessionStorage.getItem('token');
         const headers = { 'Authorization': `Bearer ${token}` };
 
         Promise.all([

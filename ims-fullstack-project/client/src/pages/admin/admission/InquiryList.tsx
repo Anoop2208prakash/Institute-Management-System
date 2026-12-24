@@ -43,7 +43,7 @@ const InquiryList: React.FC = () => {
   const fetchInquiries = useCallback(async () => {
     setLoading(true);
     try {
-      const token = localStorage.getItem('token');
+      const token = sessionStorage.getItem('token');
       const res = await fetch(`${API_BASE_URL}/api/inquiries`, {
           headers: { 'Authorization': `Bearer ${token}` }
       });
@@ -60,7 +60,7 @@ const InquiryList: React.FC = () => {
 
   const handleMarkContacted = async (id: string) => {
       try {
-          const token = localStorage.getItem('token');
+          const token = sessionStorage.getItem('token');
           const res = await fetch(`${API_BASE_URL}/api/inquiries/${id}/status`, {
               method: 'PUT',
               headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
@@ -76,7 +76,7 @@ const InquiryList: React.FC = () => {
   const handleDelete = async () => {
       setIsDeleting(true);
       try {
-          const token = localStorage.getItem('token');
+          const token = sessionStorage.getItem('token');
           const res = await fetch(`${API_BASE_URL}/api/inquiries/${deleteModal.id}`, { 
               method: 'DELETE',
               headers: { 'Authorization': `Bearer ${token}` }

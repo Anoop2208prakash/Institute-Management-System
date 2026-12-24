@@ -28,6 +28,10 @@ import {
   FaChevronRight
 } from 'react-icons/fa';
 
+// --- AUTHENTICATION CONTEXT ---
+
+import { useAuth } from '../context/AuthContext';
+
 import './Sidebar.scss';
 
 // --- THEME BASED LOGOS ---
@@ -61,6 +65,31 @@ interface SidebarProps {
   isHostelResident?: boolean;
 }
 
+// ------------------------------------------
+// NORMALIZE USER ROLE
+// ------------------------------------------
+
+const normalizeRole = (role: unknown): string => {
+  let raw = '';
+
+  if (typeof role === 'string') {
+    raw = role;
+  } else if (
+    role &&
+    typeof role === 'object' &&
+    'name' in role &&
+    typeof role.name === 'string'
+  ) {
+    raw = role.name;
+  }
+
+  return raw
+    .trim()
+    .toLowerCase()
+    .replace(/[\s-]+/g, '_')
+    .replace(/_+/g, '_');
+};
+
 // --- GET CURRENT THEME ---
 
 const getCurrentTheme = (): boolean => {
@@ -78,6 +107,21 @@ const Sidebar: React.FC<SidebarProps> = ({
   role,
   isHostelResident = false
 }) => {
+
+  // ------------------------------------------
+  // AUTHENTICATION CONTEXT
+  // ------------------------------------------
+
+  const {
+    user,
+    token,
+    loading
+  } = useAuth();
+
+  // Get authenticated role from AuthContext.
+  // Preserve compatibility with MainLayout props.
+
+  const currentRole = normalizeRole(user?.role || role);
 
   // --- THEME STATE ---
 
@@ -249,7 +293,9 @@ const Sidebar: React.FC<SidebarProps> = ({
           label: 'My Residence',
           icon: <FaHotel />,
           roles: ['student'],
-          hideIf: role === 'student' && !isHostelResident
+          hideIf:
+            currentRole === 'student' &&
+            !isHostelResident
         },
         {
           path: '/my-complaints',
@@ -400,17 +446,28 @@ const Sidebar: React.FC<SidebarProps> = ({
     }
   ];
 
+  // ------------------------------------------
+  // CHECK INDIVIDUAL MENU ITEM VISIBILITY
+  // ------------------------------------------
+
+  const isMenuItemVisible = (item: MenuItem): boolean => {
+
+    if (item.hideIf) {
+      return false;
+    }
+
+    const allowedRoles = item.roles.map(normalizeRole);
+
+    return (
+      allowedRoles.includes('all') ||
+      allowedRoles.includes(currentRole)
+    );
+  };
+
   // --- CHECK VISIBLE MENU ITEMS ---
 
   const hasVisibleItems = (groupItems: MenuItem[]) => {
-    return groupItems.some(
-      item =>
-        (
-          item.roles.includes('all') ||
-          item.roles.includes(role)
-        ) &&
-        !item.hideIf
-    );
+    return groupItems.some(isMenuItemVisible);
   };
 
   // --- TOGGLE BUTTON LABEL ---
@@ -418,6 +475,17 @@ const Sidebar: React.FC<SidebarProps> = ({
   const toggleLabel = isOpen
     ? 'Collapse sidebar'
     : 'Expand sidebar';
+
+  // ------------------------------------------
+  // AUTHENTICATION GUARD
+  // ------------------------------------------
+
+  // ProtectedRoute handles login redirection.
+  // Sidebar should not render without authentication.
+
+  if (loading || !token || !user) {
+    return null;
+  }
 
   return (
     <aside
@@ -483,14 +551,7 @@ const Sidebar: React.FC<SidebarProps> = ({
               </div>
 
               {group.items
-                .filter(
-                  item =>
-                    (
-                      item.roles.includes('all') ||
-                      item.roles.includes(role)
-                    ) &&
-                    !item.hideIf
-                )
+                .filter(isMenuItemVisible)
                 .map(item => (
 
                   <NavLink

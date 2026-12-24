@@ -85,7 +85,7 @@ const MyComplaints: React.FC = () => {
         type: 'success'
     });
 
-    const token = localStorage.getItem('token');
+    const token = sessionStorage.getItem('token');
 
     // --- FETCH STUDENT COMPLAINTS ---
 

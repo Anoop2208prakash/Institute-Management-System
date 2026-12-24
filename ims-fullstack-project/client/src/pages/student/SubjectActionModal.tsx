@@ -44,7 +44,7 @@ export const SubjectActionModal: React.FC<Props> = ({ isOpen, onClose, subject }
     if (view === 'ATTENDANCE' && subject) {
         const fetchSubjectAttendance = async () => {
             setLoading(true);
-            const token = localStorage.getItem('token');
+            const token = sessionStorage.getItem('token');
             try {
                 const res = await fetch(`${API_BASE_URL}/api/students/my-attendance?subjectId=${subject.id}`, {
                     headers: { 'Authorization': `Bearer ${token}` }

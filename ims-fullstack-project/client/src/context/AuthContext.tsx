@@ -1,15 +1,31 @@
 // client/src/context/AuthContext.tsx
-import React, { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from 'react';
-import axios, { type AxiosResponse, type AxiosError } from 'axios';
 
-// Export User interface
+import React, {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  useCallback,
+  type ReactNode
+} from 'react';
+
+import axios, {
+  type AxiosResponse,
+  type AxiosError
+} from 'axios';
+
+// ------------------------------------------
+// USER INTERFACE
+// ------------------------------------------
 export interface User {
   id: string;
   email: string;
   role: string;
-  // Add other fields if needed
 }
 
+// ------------------------------------------
+// AUTH CONTEXT INTERFACE
+// ------------------------------------------
 interface AuthContextType {
   user: User | null;
   token: string | null;
@@ -18,98 +34,273 @@ interface AuthContextType {
   logout: () => void;
 }
 
-const AuthContext = createContext<AuthContextType | undefined>(undefined);
+// ------------------------------------------
+// CREATE AUTH CONTEXT
+// ------------------------------------------
+const AuthContext = createContext<
+  AuthContextType | undefined
+>(undefined);
 
-export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
+// ------------------------------------------
+// CLEAR AUTHENTICATION STORAGE
+// ------------------------------------------
+const clearAuthStorage = () => {
+  // Clear current session
+  sessionStorage.removeItem('token');
+  sessionStorage.removeItem('user');
+
+  // Clear old persistent authentication data
+  localStorage.removeItem('token');
+  localStorage.removeItem('user');
+
+  // Remembered email and theme remain unchanged
+};
+
+// ------------------------------------------
+// AUTH PROVIDER
+// ------------------------------------------
+export const AuthProvider: React.FC<{
+  children: ReactNode;
+}> = ({ children }) => {
+
   const [user, setUser] = useState<User | null>(null);
+
   const [token, setToken] = useState<string | null>(null);
+
   const [loading, setLoading] = useState(true);
 
-  // 1. Initialize Auth State
+  // ------------------------------------------
+  // 1. INITIALIZE AUTHENTICATION STATE
+  // ------------------------------------------
   useEffect(() => {
     const initAuth = () => {
-      const storedToken = localStorage.getItem('token');
-      const storedUser = localStorage.getItem('user');
+      try {
+        // Remove old persistent authentication data
+        localStorage.removeItem('token');
+        localStorage.removeItem('user');
 
-      if (storedToken && storedUser) {
-        setToken(storedToken);
-        try {
-          setUser(JSON.parse(storedUser));
-        } catch (e) {
-          console.error("Failed to parse user data", e);
+        // Read authentication from sessionStorage
+        const storedToken =
+          sessionStorage.getItem('token');
+
+        const storedUser =
+          sessionStorage.getItem('user');
+
+        if (storedToken && storedUser) {
+          const parsedUser = JSON.parse(storedUser) as User;
+
+          // Validate stored user data
+          if (
+            !parsedUser ||
+            !parsedUser.id ||
+            !parsedUser.email ||
+            !parsedUser.role
+          ) {
+            throw new Error('Invalid stored user data');
+          }
+
+          // Configure Axios authorization header
+          axios.defaults.headers.common[
+            'Authorization'
+          ] = `Bearer ${storedToken}`;
+
+          // Restore authentication state
+          setToken(storedToken);
+          setUser(parsedUser);
+
+        } else {
+          clearAuthStorage();
+
+          delete axios.defaults.headers.common[
+            'Authorization'
+          ];
+
+          setToken(null);
+          setUser(null);
         }
+
+      } catch (error) {
+        console.error(
+          'Failed to initialize authentication:',
+          error
+        );
+
+        clearAuthStorage();
+
+        delete axios.defaults.headers.common[
+          'Authorization'
+        ];
+
+        setToken(null);
+        setUser(null);
+
+      } finally {
+        setLoading(false);
       }
-      setLoading(false);
     };
 
     initAuth();
   }, []);
 
-  // 2. Memoize Logout (Stable function reference)
+  // ------------------------------------------
+  // 2. LOGOUT FUNCTION
+  // ------------------------------------------
   const logout = useCallback(() => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
+
+    // Remove token and user from storage
+    clearAuthStorage();
+
+    // Remove Axios authorization header
+    delete axios.defaults.headers.common[
+      'Authorization'
+    ];
+
+    // Reset authentication state
     setToken(null);
     setUser(null);
-    // Redirect to login if not already there
-    if (!window.location.pathname.includes('/login')) {
-        window.location.href = '/login';
+
+    // Redirect to login page
+    if (window.location.pathname !== '/login') {
+      window.location.replace('/login');
     }
+
   }, []);
 
-  // 3. Memoize Login
-  const login = useCallback((newToken: string, newUser: User) => {
-    localStorage.setItem('token', newToken);
-    localStorage.setItem('user', JSON.stringify(newUser));
-    setToken(newToken);
-    setUser(newUser);
-  }, []);
+  // ------------------------------------------
+  // 3. LOGIN FUNCTION
+  // ------------------------------------------
+  const login = useCallback(
+    (newToken: string, newUser: User) => {
 
-  // 4. Axios Interceptor (Auto Logout on 401)
+      // Remove old persistent authentication data
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+
+      // Save authentication for current browser tab
+      sessionStorage.setItem(
+        'token',
+        newToken
+      );
+
+      sessionStorage.setItem(
+        'user',
+        JSON.stringify(newUser)
+      );
+
+      // Set Axios authorization immediately
+      axios.defaults.headers.common[
+        'Authorization'
+      ] = `Bearer ${newToken}`;
+
+      // Update authentication state
+      setToken(newToken);
+      setUser(newUser);
+
+    },
+    []
+  );
+
+  // ------------------------------------------
+  // 4. AXIOS INTERCEPTOR
+  // ------------------------------------------
+  // Automatically logout when the server returns
+  // 401 Unauthorized for the current session.
+
   useEffect(() => {
-    // Set default header
+
+    // Configure default authorization header
     if (token) {
-        axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+      axios.defaults.headers.common[
+        'Authorization'
+      ] = `Bearer ${token}`;
+
     } else {
-        delete axios.defaults.headers.common['Authorization'];
+      delete axios.defaults.headers.common[
+        'Authorization'
+      ];
     }
 
-    // Define the interceptor logic with explicit types
-    const responseInterceptor = (response: AxiosResponse) => response;
-    
-    const errorInterceptor = (error: AxiosError) => {
-        // Check if error response exists and status is 401
-        if (error.response && error.response.status === 401) {
-             console.warn("Session expired. Logging out...");
-             logout();
-        }
-        return Promise.reject(error);
+    // Successful response interceptor
+    const responseInterceptor = (
+      response: AxiosResponse
+    ) => response;
+
+    // Error response interceptor
+    const errorInterceptor = (
+      error: AxiosError
+    ) => {
+
+      const status = error.response?.status;
+
+      const currentToken =
+        sessionStorage.getItem('token');
+
+      const requestToken =
+        error.config?.headers?.Authorization;
+
+      // Logout only for an unauthorized request
+      // belonging to the current authenticated session.
+      if (
+        status === 401 &&
+        currentToken &&
+        requestToken === `Bearer ${currentToken}`
+      ) {
+        console.warn(
+          'Session expired. Logging out...'
+        );
+
+        logout();
+      }
+
+      return Promise.reject(error);
     };
 
-    // Register the interceptor
-    const interceptorId = axios.interceptors.response.use(
-      responseInterceptor, 
-      errorInterceptor
-    );
+    // Register Axios interceptor
+    const interceptorId =
+      axios.interceptors.response.use(
+        responseInterceptor,
+        errorInterceptor
+      );
 
-    // Cleanup
+    // Remove interceptor when component unmounts
     return () => {
-      axios.interceptors.response.eject(interceptorId);
+      axios.interceptors.response.eject(
+        interceptorId
+      );
     };
+
   }, [token, logout]);
 
+  // ------------------------------------------
+  // AUTH CONTEXT PROVIDER
+  // ------------------------------------------
   return (
-    <AuthContext.Provider value={{ user, token, loading, login, logout }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        token,
+        loading,
+        login,
+        logout
+      }}
+    >
       {!loading && children}
     </AuthContext.Provider>
   );
 };
 
-// Custom Hook
+// ------------------------------------------
+// CUSTOM AUTHENTICATION HOOK
+// ------------------------------------------
 export const useAuth = () => {
+
   const context = useContext(AuthContext);
+
   if (!context) {
-    throw new Error('useAuth must be used within an AuthProvider');
+    throw new Error(
+      'useAuth must be used within an AuthProvider'
+    );
   }
+
   return context;
 };

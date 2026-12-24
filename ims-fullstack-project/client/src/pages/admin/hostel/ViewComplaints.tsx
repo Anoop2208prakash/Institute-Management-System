@@ -39,7 +39,7 @@ const ViewComplaints: React.FC = () => {
   const [isUpdating, setIsUpdating] = useState(false);
   const [alert, setAlert] = useState({ show: false, msg: '', type: 'success' as 'success' | 'error' });
 
-  const token = localStorage.getItem('token');
+  const token = sessionStorage.getItem('token');
 
   const fetchComplaints = useCallback(async () => {
     setLoading(true);

@@ -32,7 +32,7 @@ const ManageGatePasses: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [alert, setAlert] = useState({ show: false, msg: '', type: 'success' as 'success' | 'error' });
 
-  const token = localStorage.getItem('token');
+  const token = sessionStorage.getItem('token');
 
   const fetchRequests = useCallback(async () => {
     setLoading(true);

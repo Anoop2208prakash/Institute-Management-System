@@ -37,7 +37,7 @@ const MyOrders: React.FC = () => {
 
   useEffect(() => {
     const fetchOrders = async () => {
-      const token = localStorage.getItem('token');
+      const token = sessionStorage.getItem('token');
       try {
         const res = await fetch(`${API_BASE_URL}/api/orders/my-orders`, {
             headers: { 'Authorization': `Bearer ${token}` }

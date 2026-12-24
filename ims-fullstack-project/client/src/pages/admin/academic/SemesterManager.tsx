@@ -298,7 +298,7 @@ const SemesterManager: React.FC = () => {
 
       setIsLoading(true);
 
-      const token = localStorage.getItem('token');
+      const token = sessionStorage.getItem('token');
 
       const headers = {
         Authorization: `Bearer ${token}`
@@ -489,7 +489,7 @@ const SemesterManager: React.FC = () => {
 
     setIsCreating(true);
 
-    const token = localStorage.getItem('token');
+    const token = sessionStorage.getItem('token');
 
     try {
 
@@ -569,7 +569,7 @@ const SemesterManager: React.FC = () => {
 
     setIsSyncing(true);
 
-    const token = localStorage.getItem('token');
+    const token = sessionStorage.getItem('token');
 
     try {
 
@@ -685,7 +685,7 @@ const SemesterManager: React.FC = () => {
 
     setIsDeleting(true);
 
-    const token = localStorage.getItem('token');
+    const token = sessionStorage.getItem('token');
 
     try {
 

@@ -33,7 +33,7 @@ const HostelPortal: React.FC = () => {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
 
-    const token = localStorage.getItem('token');
+    const token = sessionStorage.getItem('token');
 
     const fetchAllocation = useCallback(async () => {
         if (!token) return;

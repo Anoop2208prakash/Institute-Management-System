@@ -194,7 +194,7 @@ const NewAdmissionPage: React.FC = () => {
     setIsSubmitting(true);
 
     try {
-      const token = localStorage.getItem('token');
+      const token = sessionStorage.getItem('token');
       const submissionData = new FormData();
 
       // Matches upload.single('profileImage') on /api/students/register

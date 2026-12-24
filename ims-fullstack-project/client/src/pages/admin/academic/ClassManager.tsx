@@ -49,7 +49,7 @@ const ClassManager: React.FC = () => {
   // 1. Fetch Classes (Added Authorization Header)
   const fetchClasses = useCallback(async () => {
     setIsLoading(true);
-    const token = localStorage.getItem('token'); // <--- GET TOKEN
+    const token = sessionStorage.getItem('token'); // <--- GET TOKEN
 
     try {
       const res = await fetch(`${API_BASE_URL}/api/classes`, {
@@ -74,7 +74,7 @@ const ClassManager: React.FC = () => {
   // 2. Create Class (Added Authorization Header)
   const handleCreate = async (data: ClassFormData) => {
     setIsCreating(true);
-    const token = localStorage.getItem('token'); // <--- GET TOKEN
+    const token = sessionStorage.getItem('token'); // <--- GET TOKEN
 
     try {
         const res = await fetch(`${API_BASE_URL}/api/classes`, {
@@ -104,7 +104,7 @@ const ClassManager: React.FC = () => {
   // 3. Delete Class (Added Authorization Header)
   const handleDelete = async () => {
     setIsDeleting(true);
-    const token = localStorage.getItem('token'); // <--- GET TOKEN
+    const token = sessionStorage.getItem('token'); // <--- GET TOKEN
 
     try {
         const res = await fetch(`${API_BASE_URL}/api/classes/${deleteModal.id}`, { 
@@ -132,7 +132,7 @@ const ClassManager: React.FC = () => {
   // 4. Assign Teacher (Added Authorization Header)
   const handleAssignTeacher = async (classId: string, teacherUserId: string) => {
     setIsAssigning(true);
-    const token = localStorage.getItem('token'); // <--- GET TOKEN
+    const token = sessionStorage.getItem('token'); // <--- GET TOKEN
 
     try {
         const res = await fetch(`${API_BASE_URL}/api/classes/${classId}`, {

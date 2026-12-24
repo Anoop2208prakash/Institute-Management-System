@@ -13,6 +13,10 @@ import {
 } from 'react-icons/fa';
 
 import LinearProgress from '@mui/material/LinearProgress';
+
+// Authentication Context
+import { useAuth } from '../context/AuthContext';
+
 import './Navbar.scss';
 
 const API_BASE_URL = (
@@ -49,6 +53,14 @@ const Navbar: React.FC<NavbarProps> = ({
   const navigate = useNavigate();
   const location = useLocation();
 
+  // --- AUTHENTICATION CONTEXT ---
+
+  const {
+    token,
+    user: authUser,
+    logout
+  } = useAuth();
+
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [user, setUser] = useState<UserProfile | null>(null);
 
@@ -65,10 +77,14 @@ const Navbar: React.FC<NavbarProps> = ({
   // --- FETCH USER PROFILE ---
 
   useEffect(() => {
-    const fetchProfile = async () => {
-      const token = localStorage.getItem('token');
+    const controller = new AbortController();
 
-      if (!token) return;
+    const fetchProfile = async () => {
+      // Clear profile when authentication is unavailable
+      if (!token) {
+        setUser(null);
+        return;
+      }
 
       try {
         const res = await fetch(
@@ -76,23 +92,57 @@ const Navbar: React.FC<NavbarProps> = ({
           {
             headers: {
               Authorization: `Bearer ${token}`
-            }
+            },
+            signal: controller.signal
           }
         );
 
-        if (res.ok) {
-          const data = await res.json();
+        // Automatically logout if the current session is invalid
+        if (res.status === 401) {
+          if (
+            !controller.signal.aborted &&
+            sessionStorage.getItem('token') === token
+          ) {
+            console.warn(
+              'Session expired. Logging out...'
+            );
+
+            logout();
+          }
+
+          return;
+        }
+
+        if (!res.ok) {
+          throw new Error(
+            `Failed to fetch profile: ${res.status}`
+          );
+        }
+
+        const data: UserProfile = await res.json();
+
+        if (!controller.signal.aborted) {
           setUser(data);
         }
 
       } catch (error) {
+        if (controller.signal.aborted) {
+          return;
+        }
+
         console.error('Profile Error:', error);
       }
     };
 
     void fetchProfile();
 
-  }, []);
+    // Cancel pending requests when component unmounts
+    // or the authentication token changes
+    return () => {
+      controller.abort();
+    };
+
+  }, [token, logout]);
 
   // --- COLLECT AVAILABLE SIDEBAR PAGES ---
 
@@ -320,10 +370,37 @@ const Navbar: React.FC<NavbarProps> = ({
   // --- LOGOUT ---
 
   const handleLogout = () => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
+    // Close profile dropdown
+    setIsProfileOpen(false);
 
-    navigate('/login', { replace: true });
+    // Reset search state
+    setIsSearchOpen(false);
+    setSearchTerm('');
+    setSearchPages([]);
+    setActiveIndex(-1);
+
+    // Clear local profile state
+    setUser(null);
+
+    // Centralized authentication logout
+    // AuthContext handles:
+    // 1. Clearing sessionStorage
+    // 2. Clearing legacy localStorage authentication
+    // 3. Removing Axios Authorization header
+    // 4. Resetting authentication state
+    // 5. Redirecting to /login
+    logout();
+  };
+
+  // --- LOGOUT KEYBOARD ACCESSIBILITY ---
+
+  const handleLogoutKeyDown = (
+    e: React.KeyboardEvent<HTMLDivElement>
+  ) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      handleLogout();
+    }
   };
 
   // --- PAGE TITLE ---
@@ -350,11 +427,18 @@ const Navbar: React.FC<NavbarProps> = ({
 
   const currentTitle = getPageTitle(location.pathname);
 
+  // --- USER PROFILE FALLBACK ---
+
+  const displayName = user?.name || 'User';
+
+  const displayEmail =
+    user?.email || authUser?.email || '';
+
   // --- CLOUDINARY AVATAR ---
 
   const fallbackAvatar =
     `https://ui-avatars.com/api/?name=${
-      encodeURIComponent(user?.name || 'User')
+      encodeURIComponent(displayName)
     }&background=0D8ABC&color=fff`;
 
   const avatarUrl = user?.avatar || fallbackAvatar;
@@ -566,8 +650,8 @@ const Navbar: React.FC<NavbarProps> = ({
                 cursor: 'pointer'
               }}
             >
-              <p>{user?.name || 'User'}</p>
-              <span>{user?.email}</span>
+              <p>{displayName}</p>
+              <span>{displayEmail}</span>
             </div>
 
             {/* --- MY PROFILE --- */}
@@ -587,6 +671,9 @@ const Navbar: React.FC<NavbarProps> = ({
             <div
               className="menu-item logout"
               onClick={handleLogout}
+              onKeyDown={handleLogoutKeyDown}
+              role="button"
+              tabIndex={isProfileOpen ? 0 : -1}
             >
               <FaSignOutAlt /> Sign Out
             </div>

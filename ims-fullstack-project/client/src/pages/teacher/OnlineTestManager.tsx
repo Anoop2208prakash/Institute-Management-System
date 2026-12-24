@@ -78,7 +78,7 @@ const OnlineTestManager: React.FC = () => {
   const fetchTests = useCallback(async () => {
     setLoading(true);
     try {
-        const token = localStorage.getItem('token');
+        const token = sessionStorage.getItem('token');
         const res = await fetch(`${API_BASE_URL}/api/online-exams`, { 
             headers: { 'Authorization': `Bearer ${token}` } 
         });
@@ -93,7 +93,7 @@ const OnlineTestManager: React.FC = () => {
 
   useEffect(() => {
     void fetchTests();
-    const token = localStorage.getItem('token');
+    const token = sessionStorage.getItem('token');
     fetch(`${API_BASE_URL}/api/attendance/meta`, { headers: { 'Authorization': `Bearer ${token}` } })
         .then(r => r.json())
         .then(data => { 
@@ -106,7 +106,7 @@ const OnlineTestManager: React.FC = () => {
   }, [fetchTests]);
 
   const handleCreate = async (data: TestFormData) => {
-      const token = localStorage.getItem('token');
+      const token = sessionStorage.getItem('token');
       try {
           const res = await fetch(`${API_BASE_URL}/api/online-exams`, {
               method: 'POST',
@@ -128,7 +128,7 @@ const OnlineTestManager: React.FC = () => {
 
   const confirmDelete = async () => {
       setIsDeleting(true);
-      const token = localStorage.getItem('token');
+      const token = sessionStorage.getItem('token');
       try {
           const res = await fetch(`${API_BASE_URL}/api/online-exams/${deleteModal.id}`, { 
               method: 'DELETE', 

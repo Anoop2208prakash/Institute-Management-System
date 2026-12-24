@@ -68,7 +68,7 @@ const ViewHostelStudents: React.FC = () => {
 
   const pageSize = 10;
 
-  const token = localStorage.getItem('token');
+  const token = sessionStorage.getItem('token');
 
   // --- FETCH HOSTEL RESIDENTS ---
 

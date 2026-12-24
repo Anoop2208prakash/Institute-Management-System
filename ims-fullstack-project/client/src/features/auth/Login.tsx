@@ -1,3 +1,5 @@
+// client/src/pages/auth/Login.tsx
+
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
@@ -34,7 +36,7 @@ const Login: React.FC = () => {
 
   // --- FORM STATE ---
   const [credentials, setCredentials] = useState({
-    email: '',
+    email: localStorage.getItem('rememberedEmail') || '',
     password: ''
   });
 
@@ -60,18 +62,6 @@ const Login: React.FC = () => {
     type: 'error',
     msg: ''
   });
-
-  // --- LOAD REMEMBERED EMAIL ---
-  React.useEffect(() => {
-    const savedEmail = localStorage.getItem('rememberedEmail');
-
-    if (savedEmail) {
-      setCredentials(prev => ({
-        ...prev,
-        email: savedEmail
-      }));
-    }
-  }, []);
 
   // ------------------------------------------
   // VALIDATE LOGIN FORM
@@ -181,13 +171,23 @@ const Login: React.FC = () => {
         return;
       }
 
-      if (!data.token || !data.user) {
+      if (
+        typeof data.token !== 'string' ||
+        !data.token ||
+        !data.user
+      ) {
         throw new Error(
           'Invalid authentication response.'
         );
       }
 
-      // Remember email only, never password
+      // ------------------------------------------
+      // REMEMBER EMAIL ONLY
+      // ------------------------------------------
+      // Email remains saved after closing the browser.
+      // Password and authentication token are not
+      // stored permanently.
+
       if (rememberMe) {
         localStorage.setItem(
           'rememberedEmail',
@@ -197,8 +197,17 @@ const Login: React.FC = () => {
         localStorage.removeItem('rememberedEmail');
       }
 
-      // Update authentication context
+      // ------------------------------------------
+      // UPDATE AUTHENTICATION CONTEXT
+      // ------------------------------------------
+      // AuthContext must store the token and user
+      // using sessionStorage instead of localStorage.
+
       login(data.token, data.user);
+
+      // Remove old persistent authentication data.
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
 
       loginSucceeded = true;
 
@@ -515,7 +524,7 @@ const Login: React.FC = () => {
 
             </div>
 
-            {/* --- REMEMBER ME & FORGOT PASSWORD --- */}
+            {/* --- REMEMBER EMAIL & FORGOT PASSWORD --- */}
             <div className="actions">
 
               <label>
@@ -528,7 +537,7 @@ const Login: React.FC = () => {
                   disabled={loading}
                 />
 
-                <span>Remember me</span>
+                <span>Remember email</span>
               </label>
 
               <Link to="/forgot-password">

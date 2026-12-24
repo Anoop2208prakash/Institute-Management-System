@@ -36,7 +36,7 @@ const TeacherSubjects: React.FC = () => {
   useEffect(() => {
     const fetchSubjects = async () => {
         try {
-            const token = localStorage.getItem('token');
+            const token = sessionStorage.getItem('token');
             const res = await fetch(`${API_BASE_URL}/api/teacher/my-subjects`, {
                 headers: { 'Authorization': `Bearer ${token}` }
             });

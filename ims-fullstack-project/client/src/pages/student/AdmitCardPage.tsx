@@ -33,7 +33,7 @@ const AdmitCardPage: React.FC = () => {
   const [data, setData] = useState<AdmitCardData | null>(null);
 
   useEffect(() => {
-    const token = localStorage.getItem('token');
+    const token = sessionStorage.getItem('token');
     fetch(`${API_BASE_URL}/api/students/admit-card`, {
         headers: { 'Authorization': `Bearer ${token}` }
     })

@@ -28,7 +28,7 @@ const MyInvoices: React.FC = () => {
 
   useEffect(() => {
     const fetchInvoices = async () => {
-      const token = localStorage.getItem('token');
+      const token = sessionStorage.getItem('token');
       try {
         const res = await fetch(`${API_BASE_URL}/api/students/my-invoices`, {
             headers: { 'Authorization': `Bearer ${token}` }

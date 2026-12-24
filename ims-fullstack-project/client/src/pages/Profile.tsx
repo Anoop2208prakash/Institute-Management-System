@@ -33,7 +33,7 @@ const Profile: React.FC = () => {
   useEffect(() => {
     const fetchProfile = async () => {
       try {
-        const token = localStorage.getItem('token');
+        const token = sessionStorage.getItem('token');
         const res = await fetch(`${API_BASE_URL}/api/profile/me`, {
           headers: { 'Authorization': `Bearer ${token}` }
         });

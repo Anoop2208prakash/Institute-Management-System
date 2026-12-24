@@ -141,7 +141,7 @@ const AttendanceManager: React.FC = () => {
         setHasLoadedSheet(false);
 
         try {
-            const token = localStorage.getItem('token');
+            const token = sessionStorage.getItem('token');
 
             if (!token) {
                 showAlert('error', 'Please login again');
@@ -188,7 +188,7 @@ const AttendanceManager: React.FC = () => {
     // Fetch Classes and Subjects
     useEffect(() => {
         const init = async () => {
-            const token = localStorage.getItem('token');
+            const token = sessionStorage.getItem('token');
 
             if (!token) {
                 showAlert('error', 'Please login again');
@@ -312,7 +312,7 @@ const AttendanceManager: React.FC = () => {
             return;
         }
 
-        const token = localStorage.getItem('token');
+        const token = sessionStorage.getItem('token');
 
         if (!token) {
             showAlert('error', 'Please login again');

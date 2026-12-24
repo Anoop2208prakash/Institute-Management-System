@@ -37,7 +37,7 @@ const ApplyGatePass: React.FC = () => {
   const [alert, setAlert] = useState({ show: false, msg: '', type: 'success' as 'success' | 'error' });
   const [studentInfo, setStudentInfo] = useState<any>(null);
 
-  const token = localStorage.getItem('token');
+  const token = sessionStorage.getItem('token');
   const printRef = useRef<HTMLDivElement>(null);
 
   const stringToDate = (val: string) => val ? new Date(val) : null;

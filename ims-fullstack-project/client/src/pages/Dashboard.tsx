@@ -78,7 +78,7 @@ const Dashboard: React.FC = () => {
 
   useEffect(() => {
     const fetchStats = async () => {
-      const token = localStorage.getItem('token');
+      const token = sessionStorage.getItem('token');
       const headers = {
         Authorization: `Bearer ${token}`,
         'Content-Type': 'application/json',

@@ -176,7 +176,7 @@ const HostelManagement: React.FC = () => {
     capacity: '1'
   });
 
-  const token = localStorage.getItem('token');
+  const token = sessionStorage.getItem('token');
 
   // Always use the latest hostel data.
   // This prevents stale room lists after deletion.

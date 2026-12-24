@@ -347,7 +347,7 @@ export const CreateSemesterModal: React.FC<
 
       try {
 
-        const token = localStorage.getItem('token');
+        const token = sessionStorage.getItem('token');
 
         const headers = {
           Authorization: `Bearer ${token}`
